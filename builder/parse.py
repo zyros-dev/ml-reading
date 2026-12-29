@@ -22,16 +22,16 @@ def inline_text(tok):
     return "".join(c.content for c in tok.children if c.type in ("text", "code_inline")).strip()
 
 
-def words_in(tokens):
-    """Reading length: prose in full, code and table cells at a third (they get skimmed)."""
+def words_in(tokens, skim=0.33):
+    """Reading length: prose in full, code and table cells at a third (they get skimmed). skim=1 counts every word."""
     n, table = 0.0, 0
     for t in tokens:
         if t.type == "table_open": table += 1
         elif t.type == "table_close": table -= 1
         elif t.type == "inline":
-            n += len(inline_text(t).split()) * (0.33 if table else 1)
+            n += len(inline_text(t).split()) * (skim if table else 1)
         elif t.type in ("fence", "code_block"):
-            n += len(t.content.split()) * 0.33
+            n += len(t.content.split()) * skim
     return round(n)
 
 
@@ -78,6 +78,7 @@ def load(book, extra_breaks):
             secs[-1]["blocks"].append(b)
         for x in secs:
             x["words"] = words_in([t for b in x["blocks"] for t in b])
+            x["count"] = words_in([t for b in x["blocks"] for t in b], skim=1)
         chapters.append(dict(path=path, sections=secs))
     if unused:
         print("WARNING: these added breaks no longer match the book:", *sorted(unused), sep="\n  ")

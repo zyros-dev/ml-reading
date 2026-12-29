@@ -180,7 +180,7 @@ for c in chapters:
     part = next(i for i, (_, pre) in enumerate(PARTS) if any(c["path"].startswith(p) for p in pre))
     parts[part]["chapters"].append(dict(
         title=c["sections"][0]["title"], src=f'{GITHUB}/blob/master/{c["path"]}',
-        sections=[[s["id"], s["title"], s["level"], s["words"], s["page"]] for s in c["sections"]]))
+        sections=[[s["id"], s["title"], s["level"], s["words"], s["page"], s["count"]] for s in c["sections"]]))
 
 git = lambda *a: subprocess.run(["git", "-C", str(BOOK), *a], capture_output=True, text=True).stdout.strip()
 data = dict(parts=parts, commit=git("log", "-1", "--format=%h"), date=git("log", "-1", "--format=%cd", "--date=format:%-d %B %Y"))
