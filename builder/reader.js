@@ -8,24 +8,17 @@ for (const part of BOOK.parts) for (const ch of part.chapters) {
   ch.index = chapters.length; ch.pages = []; chapters.push(ch);
   const stack = [];
   ch.nodes = ch.sections.map(([id, title, level, words, page, count]) => {
-    const n = sections[id] = { id, title, level, words, page, count, ch, kids: [], up: null };
+    const n = sections[id] = { id, title, level, words, page, ch, kids: [], up: null };
     while (stack.length && stack.at(-1).level >= level) stack.pop();
     if (stack.length) { n.up = stack.at(-1); n.up.kids.push(n); }
     stack.push(n);
-    if (!pages[page]) { pages[page] = { n: page, ch, nodes: [], words: 0 }; ch.pages.push(pages[page]); }
-    pages[page].nodes.push(n); pages[page].words += words;
+    if (!pages[page]) { pages[page] = { n: page, ch, nodes: [], words: 0, count: 0 }; ch.pages.push(pages[page]); }
+    pages[page].nodes.push(n); pages[page].words += words; pages[page].count += count;   // count is every word; words is reading length
     return n;
   });
 }
 const mins = w => Math.max(1, Math.round(w / 220));
 const time = w => { const m = mins(w); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
-
-// total of a section and everything beneath it: 'count' is every word, 'words' is reading length (code and tables count less)
-const total = (n, k) => n.kids.reduce((t, x) => t + total(x, k), n[k]);
-const lengthOf = n => {
-  const c = total(n, 'count'), w = total(n, 'words');
-  return c ? `${c.toLocaleString('en')} word${c > 1 ? 's' : ''}, ${w < 110 ? 'under 1 min' : time(w)}` : '';
-};
 
 // ---- saved state. Read marks are kept per section, so they survive a rebuild that regroups pages.
 const KEY = 'ml-engineering-reader';
@@ -141,7 +134,7 @@ function show(id, y) {
   if (cur !== p) {
     cur = p; held = false;
     box.replaceChildren($('#p' + p.n).content.cloneNode(true));
-    for (const x of p.nodes) heading(x.id).dataset.length = lengthOf(x);   // drawn by CSS, so search and copy ignore it
+    heading(p.nodes[0].id).dataset.length = `${p.count.toLocaleString('en')} words, ${time(p.words)} on this page`;   // drawn by CSS, so search and copy ignore it
     for (const pre of box.querySelectorAll('pre')) {
       const wrap = el('div', { className: 'codebox wide' }), b = el('button', { className: 'copy', textContent: 'Copy' });
       b.onclick = async () => { try { await navigator.clipboard.writeText(pre.innerText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => b.textContent = 'Copy', 1500); };
