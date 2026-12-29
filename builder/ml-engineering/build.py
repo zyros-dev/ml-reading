@@ -2,9 +2,9 @@
 # requires-python = ">=3.10"
 # dependencies = ["markdown-it-py", "pygments", "pillow"]
 # ///
-"""Build the reader: uv run build.py <path to an ml-engineering checkout>
+"""Build the reader: uv run builder/ml-engineering/build.py <path to an ml-engineering checkout>
 
-Writes ../index.html and ../assets/. extra_breaks.json holds the headings added on top of the author's own.
+Writes ml-engineering/index.html and ml-engineering/assets/. extra_breaks.json holds the headings added on top of the author's own.
 """
 import base64, hashlib, html, json, os, re, shutil, subprocess, sys
 from pathlib import Path
@@ -16,7 +16,9 @@ from pygments.util import ClassNotFound
 from parse import load, md, slug
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE.parent
+OUT = HERE.parent.parent / "ml-engineering"
+sys.path.insert(0, str(HERE.parent))
+from common import group, write
 if len(sys.argv) != 2 or not (Path(sys.argv[1]) / "chapters-md.txt").exists():
     raise SystemExit(__doc__)
 BOOK = Path(sys.argv[1]).resolve()
@@ -24,8 +26,6 @@ GITHUB = "https://github.com/stas00/ml-engineering"
 PARTS = [("Start here", ["README.md"]), ("Insights", ["insights/"]), ("Hardware", ["compute/", "storage/", "network/"]),
          ("Orchestration", ["orchestration/"]), ("Training", ["training/"]), ("Inference", ["inference/"]),
          ("Development", ["debug/", "testing/"]), ("Miscellaneous", [""])]
-PAGE_WORDS = 2500      # what a page aims for
-BREAK_COST = {1: 0, 2: 0, 3: .15, 4: .5, 5: 1, 6: 1}   # how much worse it is to start a page at a deeper heading
 
 chapters = load(BOOK, json.loads((HERE / "extra_breaks.json").read_text()))
 problems = []
@@ -148,53 +148,24 @@ def render(s, path):
     return f'<section data-id="{s["id"]}"><h{s["level"]} id="at:{s["id"]}"{cls}>{head}</h{s["level"]}>\n{body}</section>\n'
 
 
-# ---- group sections into pages, choosing the breaks that come closest to PAGE_WORDS at the shallowest headings
-def group(secs):
-    n, best = len(secs), [(0, 0)]
-    for end in range(1, n + 1):
-        options, w = [], 0
-        for start in range(end - 1, -1, -1):
-            w += secs[start]["words"]
-            first = secs[start]
-            cost = ((w - PAGE_WORDS) / 1000) ** 2 + (max(0, w - 3000) / 200) ** 2
-            if start:
-                cost += BREAK_COST[first["level"]] + (.7 if first["added"] else 0)
-                if secs[start - 1]["words"] < 15:
-                    cost += 3      # don't strand a bare heading at the foot of a page
-            options.append((best[start][0] + cost, start))
-        best.append(min(options))
-    out, end = [], n
-    while end:
-        start = best[end][1]
-        out.insert(0, secs[start:end])
-        end = start
-    return out
-
-
+# ---- pages
 pages, parts = [], [dict(title=t, chapters=[]) for t, _ in PARTS]
 for c in chapters:
     for g in group(c["sections"]):
         for s in g:
             s["page"] = len(pages)
-        pages.append(dict(html="".join(render(s, c["path"]) for s in g)))
+        pages.append("".join(render(s, c["path"]) for s in g))
     part = next(i for i, (_, pre) in enumerate(PARTS) if any(c["path"].startswith(p) for p in pre))
     parts[part]["chapters"].append(dict(
         title=c["sections"][0]["title"], src=f'{GITHUB}/blob/master/{c["path"]}',
         sections=[[s["id"], s["title"], s["level"], s["words"], s["page"], s["count"]] for s in c["sections"]]))
 
 git = lambda *a: subprocess.run(["git", "-C", str(BOOK), *a], capture_output=True, text=True).stdout.strip()
-data = dict(parts=parts, commit=git("log", "-1", "--format=%h"), date=git("log", "-1", "--format=%cd", "--date=format:%-d %B %Y"))
-templates = "".join(f'<template id="p{i}">{p["html"]}</template>\n' for i, p in enumerate(pages))
-page = (HERE / "reader.html").read_text()
-for name, val in dict(ICON=base64.b64encode((HERE / "favicon.svg").read_bytes()).decode(), CSS=(HERE / "reader.css").read_text(), JS=(HERE / "reader.js").read_text(),
-                      DATA=json.dumps(data, ensure_ascii=False).replace("</", "<\\/"), PAGES=templates).items():
-    page = page.replace(f"@@{name}@@", val, 1)
-(OUT / "index.html").write_text(page)
-
-sizes = [sum(s["words"] for s in g) for c in chapters for g in group(c["sections"])]
-print("page words:", sorted(sizes))
-nsec = sum(len(c["sections"]) for c in chapters)
-print(f"{len(chapters)} chapters, {nsec} sections ({sum(s['added'] for c in chapters for s in c['sections'])} added), "
-      f"{len(pages)} pages, {len(list(assets.iterdir()))} images, index.html {(OUT / 'index.html').stat().st_size / 1e6:.1f} MB")
+write("ml-engineering", dict(
+    key="ml-engineering-reader", title="Machine Learning Engineering", search="Search the book",
+    intro="By Stas Bekman. Each bar below is a chapter and each block is one page, sized by how long it takes to read.",
+    about=f'Text from the <a href="{GITHUB}" target="_blank">Machine Learning Engineering Open Book</a>, version {git("log", "-1", "--format=%h")} of '
+          f'{git("log", "-1", "--format=%cd", "--date=format:%-d %B %Y")}, licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank">CC BY-SA 4.0</a>. '
+          'This edition splits long sections further; headings set in lighter type were added and are not the author’s. Links to scripts open on GitHub.'), parts, pages)
 for p in problems:
     print("problem:", p)

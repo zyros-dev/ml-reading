@@ -2,6 +2,8 @@ const $ = s => document.querySelector(s);
 const heading = id => document.getElementById('at:' + id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
+$('#home').textContent = BOOK.title; $('#q').placeholder = BOOK.search + '  ( / )';
+
 // ---- the book: sections -> tree, pages
 const sections = {}, pages = [], chapters = [];
 for (const part of BOOK.parts) for (const ch of part.chapters) {
@@ -21,7 +23,7 @@ const mins = w => Math.max(1, Math.round(w / 220));
 const time = w => { const m = mins(w); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
 
 // ---- saved state. Read marks are kept per section, so they survive a rebuild that regroups pages.
-const KEY = 'ml-engineering-reader';
+const KEY = BOOK.key;
 let canSave = true;
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 let S = Object.assign({ read: {}, last: null, size: 0, theme: null, side: true }, load());
@@ -113,13 +115,9 @@ function paintHome() {
   }
   const reset = el('button', { textContent: 'Clear reading progress' });
   reset.onclick = () => { if (confirm('Clear all reading progress? This cannot be undone.')) { S.read = {}; S.last = null; save(); paint(); } };
-  const src = el('a', { href: 'https://github.com/stas00/ml-engineering', textContent: 'Machine Learning Engineering Open Book', target: '_blank' });
-  const lic = el('a', { href: 'https://creativecommons.org/licenses/by-sa/4.0/', textContent: 'CC BY-SA 4.0', target: '_blank' });
   $('#foot').replaceChildren();
-  box.replaceChildren(el('h1', { textContent: 'Machine Learning Engineering' }),
-    el('p', { className: 'intro', textContent: 'By Stas Bekman. Each bar below is a chapter and each block is one page, sized by how long it takes to read.' }), go, map,
-    el('p', { className: 'about' }, 'Text from the ', src, `, version ${BOOK.commit} of ${BOOK.date}, licensed `, lic,
-      '. This edition splits long sections further; headings set in lighter type were added and are not the author’s. Links to scripts open on GitHub. Keys: ← and → turn pages, / searches, b hides the sidebar. Drag the bars beside the sidebar and the text to change their widths.'),
+  box.replaceChildren(el('h1', { textContent: BOOK.title }), el('p', { className: 'intro', textContent: BOOK.intro }), go, map,
+    el('p', { className: 'about', innerHTML: BOOK.about + ' Keys: ← and → turn pages, / searches, b hides the sidebar. Drag the bars beside the sidebar and the text to change their widths.' }),
     el('p', { className: 'about' }, reset));
 }
 let held = false, moving = false;
@@ -127,7 +125,7 @@ function show(id, y) {
   const n = sections[id];
   document.body.classList.toggle('home', !n);
   if (!n) {
-    cur = null; here = null; document.title = 'Machine Learning Engineering';
+    cur = null; here = null; document.title = BOOK.title;
     $('#crumbs').replaceChildren(); paint(); scrollTo(0, y || 0); return;
   }
   const p = pages[n.page], box = $('#page');

@@ -1,0 +1,1757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X's For You algorithm</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNyIgZmlsbD0iIzE3MzQzZiIvPjxyZWN0IHg9IjYiIHk9IjciIHdpZHRoPSIyMCIgaGVpZ2h0PSI0LjUiIHJ4PSIxIiBmaWxsPSIjNGZjNzljIi8+PHJlY3QgeD0iNiIgeT0iMTMuNzUiIHdpZHRoPSI5IiBoZWlnaHQ9IjQuNSIgcng9IjEiIGZpbGw9IiM0ZmM3OWMiLz48cmVjdCB4PSIxNi41IiB5PSIxMy43NSIgd2lkdGg9IjkuNSIgaGVpZ2h0PSI0LjUiIHJ4PSIxIiBmaWxsPSIjZjViOTJlIi8+PHJlY3QgeD0iNiIgeT0iMjAuNSIgd2lkdGg9IjIwIiBoZWlnaHQ9IjQuNSIgcng9IjEiIGZpbGw9IiM4YWEzYWMiLz48L3N2Zz4K">
+<style>
+:root {
+  color-scheme: light;
+  --paper: #fbfcfc; --side: #e8eff1; --ink: #17242a; --muted: #56676e; --line: #cfdade;
+  --link: #0b5fa5; --read: #2c8a6b; --here: #dc9c00; --todo: #c3d0d5; --code: #eff4f5; --pick: #d5e2e6;
+  --s1: #8a3d8f; --s2: #1f7350; --s3: #0b5fa5; --s4: #66777e; --s5: #a34a12;
+  --serif: Charter, "Bitstream Charter", "Iowan Old Style", Georgia, serif;
+  --sans: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+  --mono: "SF Mono", Menlo, Consolas, monospace;
+  --size: 19px; --w: 340px;
+}
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --paper: #1b2428; --side: #151d20; --ink: #dae2e4; --muted: #96a7ad; --line: #34434a;
+  --link: #82bdf0; --read: #4fb491; --here: #f0b92e; --todo: #3d4e55; --code: #232f34; --pick: #2a3a41;
+  --s1: #d59ad9; --s2: #7fcaa6; --s3: #8cc2f2; --s4: #8d9fa6; --s5: #eba06e;
+}
+* { box-sizing: border-box; }
+html { background: var(--paper); scroll-padding-top: 76px; }
+body { margin: 0; color: var(--ink); font: var(--size)/1.6 var(--serif); }
+[hidden] { display: none !important; }
+a { color: var(--link); text-underline-offset: .15em; text-decoration-thickness: 1px; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 3px; }
+#page:focus { outline: none; }
+
+/* sidebar */
+#side { position: fixed; inset: 0 auto 0 0; width: var(--w); background: var(--side); display: flex; flex-direction: column;
+  font: 14.5px/1.35 var(--sans); z-index: 5; }
+#sidehead { padding: 18px 18px 12px; }
+#shelf { display: block; color: var(--link); text-decoration: none; margin-bottom: 8px; }
+#shelf:hover { text-decoration: underline; }
+#home { color: inherit; text-decoration: none; font-weight: 700; font-size: 17px; }
+#total { color: var(--muted); margin: 3px 0 12px; }
+#q { width: 100%; font: inherit; color: inherit; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; }
+#tree, #hits { flex: 1; overflow-y: auto; padding: 0 10px 40px; overscroll-behavior: contain; }
+#tree h2 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 18px 8px 4px; }
+#tree ul { list-style: none; margin: 0; padding: 0; }
+#tree li { margin: 0; }
+#tree ul ul { padding-left: 13px; }
+.row { display: flex; align-items: flex-start; border-radius: 5px; }
+.row:hover { background: var(--pick); }
+.row a { flex: 1; min-width: 0; color: inherit; text-decoration: none; padding: 4px 6px 4px 0; overflow-wrap: anywhere; }
+.row.here { background: var(--pick); font-weight: 600; box-shadow: inset 3px 0 0 var(--here); }
+.row.chap > a { font-weight: 600; }
+.row.done > a { color: var(--muted); }
+.twist { flex: none; width: 20px; padding: 4px 0; color: var(--muted); }
+.twist::before { content: ""; display: inline-block; border: solid currentColor; border-width: 0 1.5px 1.5px 0; padding: 2.5px; transform: rotate(-45deg); vertical-align: 2px; }
+.twist[aria-expanded=true]::before { transform: rotate(45deg); vertical-align: 3px; }
+.twist.none { visibility: hidden; }
+.dot { flex: none; width: 9px; height: 9px; border-radius: 50%; margin: 9px 8px 0 4px; border: 1.5px solid var(--todo);
+  background: conic-gradient(var(--read) var(--p, 0%), transparent 0); }
+.done > .dot { border-color: var(--read); }
+.hit { display: block; color: inherit; text-decoration: none; padding: 9px 8px; border-radius: 5px; }
+.hit:hover, .hit.sel { background: var(--pick); }
+.hit b { display: block; font-weight: 600; }
+.hit i { display: block; font-style: normal; color: var(--muted); font-size: 13px; }
+.hit p { margin: 3px 0 0; font-size: 13.5px; overflow-wrap: anywhere; }
+mark { background: color-mix(in srgb, var(--here) 40%, transparent); color: inherit; border-radius: 2px; }
+::highlight(found) { background-color: color-mix(in srgb, var(--here) 40%, transparent); }
+#hits > p { color: var(--muted); padding: 0 8px; margin: 8px 0; }
+
+/* top bar and the chapter strip */
+main { margin-left: var(--w); padding: 0 clamp(20px, 4.5vw, 72px); }
+.noside #side { display: none; }
+.noside main { margin-left: 0; }
+#bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 12px; height: 52px; background: var(--paper);
+  font: 14.5px/1.3 var(--sans); color: var(--muted); margin-left: -8px; }
+#bar button { padding: 6px 8px; border-radius: 5px; line-height: 1; display: inline-flex; }
+#bar button:hover { background: var(--pick); color: var(--ink); }
+#crumbs { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#crumbs a { color: inherit; text-decoration: none; }
+#crumbs a:hover { color: var(--link); text-decoration: underline; }
+#crumbs a + a::before { content: "/"; margin: 0 8px; color: var(--todo); display: inline-block; }
+#prefs { display: flex; flex: none; }
+.segs { display: flex; gap: 2px; }
+.segs a { flex: 1 1 0; min-width: 2px; height: 100%; background: linear-gradient(90deg, var(--read) var(--p, 0%), var(--todo) 0); border-radius: 1px; }
+.segs a.h { background: linear-gradient(90deg, var(--read) var(--p, 0%), var(--here) 0); }
+.segs a:hover { outline: 2px solid var(--ink); outline-offset: 0; }
+#strip { position: sticky; top: 52px; z-index: 3; background: var(--paper); padding-bottom: 8px; }
+#strip .segs { height: 6px; }
+
+/* reading */
+article { padding: 26px 0 10px; }
+.intro { max-width: 39em; }
+#sheet { position: relative; width: min(var(--page, calc(var(--size) * 39)), 100%); }
+.home #sheet { width: auto; }
+#grip { position: absolute; top: 0; bottom: 0; right: -30px; width: 20px; cursor: col-resize; touch-action: none; }
+#grip::before { content: ""; position: absolute; inset: 0 9px; background: var(--line); }
+#grip i { position: sticky; display: block; top: calc(50vh - 24px); width: 8px; height: 48px; margin: 0 6px; border-radius: 4px; background: var(--todo); }
+#sidegrip { position: absolute; top: 0; bottom: 0; right: -10px; width: 14px; cursor: col-resize; touch-action: none; }
+#sidegrip i { position: absolute; top: calc(50vh - 24px); left: 0; width: 8px; height: 48px; border-radius: 4px; background: var(--todo); }
+#grip:hover i, #grip:focus-visible i, #grip.on i, #sidegrip:hover i, #sidegrip:focus-visible i, #sidegrip.on i { background: var(--link); }
+.home #grip { display: none; }
+.sizing { cursor: col-resize; user-select: none; -webkit-user-select: none; }
+html:has(.sizing) { overflow-anchor: none; }
+article section + section { margin-top: 2.4em; }
+h1, h2, h3, h4, h5, h6 { font-family: var(--sans); font-weight: 700; line-height: 1.22; margin: 0 0 .7em; text-wrap: balance; overflow-wrap: break-word; }
+h1 { font-size: 2.1em; letter-spacing: -.015em; }
+h2 { font-size: 1.6em; letter-spacing: -.01em; }
+h3 { font-size: 1.32em; }
+h4 { font-size: 1.14em; }
+h5, h6 { font-size: 1em; }
+h1.added, h2.added, h3.added, h4.added, h5.added, h6.added { font-weight: 500; }
+[data-length]::after { content: attr(data-length); display: inline-block; margin-left: .9em; white-space: nowrap;
+  font: 400 14.5px/1.3 var(--sans); letter-spacing: 0; color: var(--muted); }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1.05em; }
+ul, ol { padding-left: 1.5em; }
+li { margin-bottom: .35em; }
+li > p { margin-bottom: .5em; }
+p, li { overflow-wrap: break-word; }
+blockquote { padding-left: 1em; border-left: 3px solid var(--todo); color: var(--muted); margin-left: 0; }
+code { font: .82em/1.5 var(--mono); background: var(--code); border-radius: 4px; padding: .12em .32em; overflow-wrap: anywhere; }
+h1 code, h2 code, h3 code, h4 code, h5 code { background: none; padding: 0; font-size: .9em; }
+pre { position: relative; background: var(--code); border-radius: 6px; padding: 14px 16px; overflow-x: auto; max-width: 100%; }
+pre code { background: none; padding: 0; font-size: .75em; overflow-wrap: normal; }
+.codebox { position: relative; }
+.copy { position: absolute; top: 6px; right: 6px; font: 13px/1 var(--sans); padding: 6px 9px; border-radius: 5px; background: var(--paper); border: 1px solid var(--line); opacity: 0; }
+.codebox:hover .copy, .copy:focus-visible { opacity: 1; }
+.table { overflow-x: auto; width: fit-content; }
+table { border-collapse: collapse; font: .78em/1.4 var(--sans); font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line); }
+td { max-width: 26em; }
+th { font-weight: 600; border-bottom: 2px solid var(--muted); vertical-align: bottom; }
+img { max-width: 100%; height: auto; }
+article img { background: #fff; border-radius: 4px; cursor: zoom-in; }
+hr { border: 0; border-top: 1px solid var(--line); }
+pre .k, pre .kn, pre .kr, pre .kc, pre .kd, pre .ow { color: var(--s1); } pre .s, pre .s1, pre .s2, pre .sd, pre .sa, pre .sb, pre .sh, pre .se, pre .si { color: var(--s2); }
+pre .nf, pre .nc, pre .nb, pre .fm { color: var(--s3); } pre .c, pre .c1, pre .cm, pre .cp, pre .ch { color: var(--s4); font-style: italic; }
+pre .mi, pre .mf, pre .mh, pre .nv, pre .nn, pre .nd { color: var(--s5); } pre .gi { color: var(--s2); } pre .gd { color: var(--s5); }
+
+/* end of page */
+#foot { font: 15px/1.4 var(--sans); padding: 28px 0 90px; }
+#foot .state { display: flex; justify-content: space-between; gap: 16px; color: var(--muted); padding-bottom: 14px; }
+#foot .state button { color: var(--link); padding: 0; }
+#foot .nav { display: flex; gap: 12px; }
+#foot .nav a { flex: 1; text-decoration: none; color: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; }
+#foot .nav a.next { flex: 2; background: var(--side); border-color: transparent; }
+#foot .nav a:hover { border-color: var(--link); }
+#foot .nav small { display: block; color: var(--muted); font-size: 13.5px; }
+#foot .nav b { font-weight: 600; }
+
+/* contents page */
+.intro { font-size: 1.05em; }
+.go { display: inline-block; font: 600 17px/1.3 var(--sans); background: var(--link); color: var(--paper); text-decoration: none; border-radius: 8px; padding: 13px 20px; margin-bottom: 1.4em; }
+.map { font: 15.5px/1.35 var(--sans); max-width: 1080px; }
+.map h2 { font-size: 20px; margin: 34px 0 8px; }
+.map .c { display: grid; grid-template-columns: minmax(0, 17em) minmax(0, 1fr) 5.2em; gap: 18px; align-items: center; padding: 5px 0; }
+.map .c > a { color: inherit; text-decoration: none; }
+.map .c > a:hover { color: var(--link); text-decoration: underline; }
+.map .c > span { color: var(--muted); text-align: right; font-size: 14px; }
+.map .segs { height: 16px; }
+.about { font: 14.5px/1.5 var(--sans); color: var(--muted); max-width: 44em; margin: 44px 0 0; }
+.about button { color: var(--link); padding: 0; text-decoration: underline; }
+dialog { border: 0; padding: 0; background: #fff; max-width: 97vw; max-height: 97vh; overflow: auto; cursor: zoom-out; }
+dialog img { display: block; max-width: none; width: max(100%, min(var(--nw, 100%), 95vw)); }
+dialog::backdrop { background: rgb(10 18 22 / .82); }
+
+#shade { display: none; }
+@media (max-width: 900px) {
+  :root { --size: 18px; }
+  main, .noside main { margin-left: 0; }
+  #side { width: min(var(--w), 88vw); }
+  body:not(.noside) #shade { display: block; position: fixed; inset: 0; background: rgb(10 18 22 / .45); z-index: 4; }
+  .map .c { grid-template-columns: 1fr auto; gap: 4px 12px; }
+  .map .segs { grid-row: 2; grid-column: 1 / -1; }
+  .copy { opacity: 1; }
+  #sheet { width: auto; }
+  #grip, #sidegrip { display: none; }
+}
+@media print { #grip, #side, #bar, #strip, #foot { display: none; } main { margin: 0; } }
+
+/* diagrams */
+.dia { overflow-x: auto; margin: 0 0 1.4em; }
+.dia svg { display: block; width: 100%; min-width: 620px; height: auto; font-family: var(--sans); }
+.dia text { fill: var(--ink); white-space: pre; } .dia .mut { fill: var(--muted); }
+.dia a { fill: var(--link); } .dia a tspan { fill: var(--link); } .dia a:hover { text-decoration: underline; }
+.dia rect { stroke-width: 1; stroke: var(--line); fill: var(--paper); }
+.dia .out { fill: none; stroke: var(--todo); } .dia .band { fill: var(--code); } .dia .in { fill: var(--code); stroke: none; }
+.dia .chip { fill: var(--side); stroke: none; } .dia .end { fill: var(--pick); stroke: none; }
+.dia .ar { stroke: var(--muted); stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.dia .t-ok, .dia .yes { stroke: none; fill: color-mix(in srgb, var(--read) 26%, var(--paper)); }
+.dia .t-warn { stroke: none; fill: color-mix(in srgb, var(--here) 28%, var(--paper)); }
+.dia .t-no { stroke: none; fill: color-mix(in srgb, #d04a3a 24%, var(--paper)); }
+.dia .nope { stroke: none; fill: var(--code); } .dia .tn { fill: var(--muted); }
+
+</style>
+</head>
+<body>
+<nav id="side" aria-label="Contents">
+  <div id="sidehead">
+    <a id="shelf" href="../index.html">All books and papers</a>
+    <a id="home" href="#contents"></a>
+    <div id="total"></div>
+    <input id="q" type="search" aria-label="Search" autocomplete="off" spellcheck="false">
+  </div>
+  <div id="tree"></div>
+  <div id="hits" hidden></div>
+  <div id="sidegrip" role="separator" aria-orientation="vertical" aria-label="Sidebar width" tabindex="0" title="Drag to set the sidebar width. Double-click to reset."><i></i></div>
+</nav>
+<div id="shade"></div>
+<main>
+  <header id="bar">
+    <button id="toggle" aria-label="Show or hide the sidebar" title="Sidebar ( b )"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3.5" width="16" height="13" rx="2"/><path d="M7.5 3.5v13"/></svg></button>
+    <div id="crumbs"></div>
+    <div id="prefs">
+      <button id="smaller" aria-label="Smaller text" title="Smaller text">A−</button>
+      <button id="larger" aria-label="Larger text" title="Larger text">A+</button>
+      <button id="theme" title="Switch between light and dark"></button>
+    </div>
+  </header>
+  <div id="strip" aria-hidden="true"></div>
+  <div id="sheet">
+    <article id="page" tabindex="-1"></article>
+    <footer id="foot"></footer>
+    <div id="grip" role="separator" aria-orientation="vertical" aria-label="Page width" tabindex="0" title="Drag to set the page width. Double-click to reset."><i></i></div>
+  </div>
+</main>
+<dialog id="zoom"><img alt=""></dialog>
+<template id="p0"><section data-id="main/x-for-you-feed-algorithm"><h1 id="at:main/x-for-you-feed-algorithm">X For You Feed Algorithm</h1>
+<p>This repository contains the core code that determines which posts a viewer sees in the <strong>For You</strong> feed on X. It combines in-network content (from accounts the viewer follows) with out-of-network content (discovered through ML-based retrieval and other mechanisms), filters content based on a variety of inputs, and ranks posts using a transformer model.</p>
+</section>
+<section data-id="main/table-of-contents"><h2 id="at:main/table-of-contents">Table of Contents</h2>
+<ul>
+<li><a href="#main/notable-updates">Notable Updates</a>
+<ul>
+<li><a href="#main/october-26th-2026">October 26th, 2026</a></li>
+<li><a href="#main/october-13th-2026">October 13th, 2026</a></li>
+<li><a href="#main/october-8th-2026">October 8th, 2026</a></li>
+<li><a href="#main/september-18th-2026">September 18th, 2026</a></li>
+<li><a href="#main/august-14th-2026">August 14th, 2026</a></li>
+<li><a href="#main/august-13th-2026">August 13th, 2026</a></li>
+</ul>
+</li>
+<li><a href="#main/overview">Overview</a></li>
+<li><a href="#main/system-architecture">System Architecture</a>
+<ul>
+<li><a href="#main/request-path">Request Path</a></li>
+<li><a href="#main/labeling-path">Labeling Path</a></li>
+</ul>
+</li>
+<li><a href="#main/components">Components</a></li>
+<li><a href="#main/how-it-works">How It Works</a>
+<ul>
+<li><a href="#main/scoring-and-ranking">Scoring and Ranking</a></li>
+<li><a href="#main/filtering">Filtering</a></li>
+</ul>
+</li>
+<li><a href="#main/experiments-and-configuration">Experiments and Configuration</a></li>
+<li><a href="#main/whats-not-in-this-repo">What's not in this repo?</a></li>
+<li><a href="#main/under-the-hood-label-transparency-tool">Under the Hood Label Transparency Tool</a></li>
+<li><a href="#main/key-design-decisions">Key Design Decisions</a></li>
+<li><a href="#main/license">License</a></li>
+</ul>
+<hr />
+</section>
+<section data-id="main/notable-updates"><h2 id="at:main/notable-updates">Notable Updates</h2>
+</section>
+<section data-id="main/october-26th-2026"><h3 id="at:main/october-26th-2026">October 26th, 2026</h3>
+<ul>
+<li><strong>Brazil 2026 Elections filter removed.</strong> With the 2026 Brazilian elections over, we have removed <code>Brazil2026ElectionFilter</code> from For You. Posts from the accounts it covered are no longer filtered out because of it. See the <a href="#main/august-14th-2026">August 14th, 2026</a> update for what the filter did.</li>
+</ul>
+</section>
+<section data-id="main/october-13th-2026"><h3 id="at:main/october-13th-2026">October 13th, 2026</h3>
+<ul>
+<li><em><strong>Retrieval trained to surface posts people read all the way through.</strong></em> <a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/phoenix/xrex/models/recsys_two_tower_model.py" target="_blank" rel="noopener">Phoenix retrieval</a> is now also trained to surface posts that people read all the way through.</li>
+</ul>
+</section>
+<section data-id="main/october-8th-2026"><h3 id="at:main/october-8th-2026">October 8th, 2026</h3>
+<ul>
+<li><em><strong>Ranking predicts time spent much better.</strong></em> The <a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/phoenix/xrex/models/recsys_model.py" target="_blank" rel="noopener">Phoenix ranking model</a> now does a better job of estimating how long you'll spend on each post: see the <a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/phoenix/xrex/models/loss_recsys.py" target="_blank" rel="noopener">code</a>.</li>
+</ul>
+</section>
+<section data-id="main/september-18th-2026"><h3 id="at:main/september-18th-2026">September 18th, 2026</h3>
+<ul>
+<li><strong><a href="#main/under-the-hood-label-transparency-tool">Under the Hood</a>.</strong> Reports now include information about whether one's account or posts have had their visibility limited because of required compliance with law(s). For example, you'll be able to see if any of your posts were withheld from showing in a country following a legal demand — and which country.</li>
+</ul>
+</section>
+<section data-id="main/august-14th-2026"><h3 id="at:main/august-14th-2026">August 14th, 2026</h3>
+<p>Notable updates:</p>
+<ul>
+<li><strong>How weights work.</strong> There's a common misconception about how weights related to actions (e.g. Like, Share, Block, Report, etc) work in ranking. The weights scale the predicted probabilities of such actions (or predicted continuous values, e.g. dwell time) — they do <em>not</em> scale the raw engagement counts, so e.g. it'd be incorrect to see that a report has 468 times higher weight than a like and conclude that e.g. &quot;1 report cancels out 468 likes&quot;. The weights are a multiple on your own predicted probability of Liking, Reporting, etc, which is substantially driven by your own behavior. We've <a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/params/param.rs" target="_blank" rel="noopener">added comments</a> <a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/xai-value-model/scoring.rs" target="_blank" rel="noopener">to the code</a> so that LLMs or people reading it are more likely to understand it correctly.</li>
+<li><strong>Brazil 2026 Elections.</strong> As <a href="https://x.com/XBR/status/2088341967864320507?s=20" target="_blank" rel="noopener">announced by X</a>, in accordance with Brazilian electoral law, For You began running <code>Brazil2026ElectionFilter</code>, which removed posts from accounts reported to Brazil's Electoral Court for the 2026 election, unless the viewer explicitly follows the account. <em>(Removed after the election; see the <a href="#main/october-26th-2026">October 26th, 2026</a> update.)</em></li>
+</ul>
+</section>
+<section data-id="main/august-13th-2026"><h3 id="at:main/august-13th-2026">August 13th, 2026</h3>
+<p>This release:</p>
+<ul>
+<li>Adds key configuration parameters (including weights used to blend predicted action values into a score for a post)</li>
+<li>Adds code for systems that impact whether a post is filtered from the For You feed</li>
+<li>Replaces the Phoenix demonstration model with the code used to train the models the feed uses, as well as synthetic data generation code so one can run a proof-of-concept training run of Phoenix.</li>
+</ul>
+<p>Among new systems included are:</p>
+<ol>
+<li><strong>Visibility filtering:</strong> <a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/visibility-filtering" target="_blank" rel="noopener"><code>visibility-filtering/</code></a> determines whether to show a post, drop it, or show it behind an interstitial.</li>
+<li><strong>The systems that produce labels that drive visibility filtering's responses:</strong> rules that apply labels (<a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/botmaker" target="_blank" rel="noopener"><code>botmaker/</code></a>, <a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/botmaker-rules" target="_blank" rel="noopener"><code>botmaker-rules/</code></a>, <a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/scarecrow" target="_blank" rel="noopener"><code>scarecrow/</code></a>), models that score accounts on various dimensions (<a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/agatha" target="_blank" rel="noopener"><code>agatha/</code></a>, <a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/bdsm" target="_blank" rel="noopener"><code>bdsm/</code></a>, <a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/user-cred-v2" target="_blank" rel="noopener"><code>user-cred-v2/</code></a>), models that examine images and video (<a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/media-model-proxy" target="_blank" rel="noopener"><code>media-model-proxy/</code></a>, <a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/clip" target="_blank" rel="noopener"><code>clip/</code></a>), and enforcement (<a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/abuse-enforcement-service" target="_blank" rel="noopener"><code>abuse-enforcement-service/</code></a>).</li>
+<li><strong>Phoenix model code:</strong> <a href="#phoenix/phoenix-recommendation-system"><code>phoenix/</code></a> now contains code that trains and runs the model, plus synthetic data generation.</li>
+<li><strong>SimClusters:</strong> <a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/simclusters" target="_blank" rel="noopener"><code>simclusters/</code></a>, an additional source of posts from accounts the viewer does not follow that is called in retrieval alongside Thunder and Phoenix retrieval.</li>
+</ol>
+<p>This update is also paired with a new <a href="#main/under-the-hood-label-transparency-tool"><strong>Under the Hood</strong></a> transparency tool that allows people to see aggregate statistics about the labels on their account and posts that can limit visibility.</p>
+<hr />
+</section>
+<section data-id="main/overview"><h2 id="at:main/overview">Overview</h2>
+<p>The For You feed is assembled per request. Posts come from two places:</p>
+<ol>
+<li><strong>In-Network</strong> — <a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/thunder" target="_blank" rel="noopener"><code>thunder/</code></a> keeps recent posts from the accounts a viewer follows in memory</li>
+<li><strong>Out-of-Network</strong> — <a href="#phoenix/phoenix-recommendation-system"><code>phoenix/</code></a> retrieval and <a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/simclusters" target="_blank" rel="noopener"><code>simclusters/</code></a> find posts from accounts the viewer does not follow. <a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/sources/popular_posts_source.rs" target="_blank" rel="noopener"><code>popular_posts_source</code></a> adds a shared list of popular recent posts.</li>
+</ol>
+<p>Both are ranked together by the same model. <strong>Phoenix</strong> reads the viewer's recent engagement history and predicts, for each post, how likely the viewer is to take each action on it. Those predictions are combined into one score using weights held in the code — see <a href="#main/scoring-and-ranking">Scoring and Ranking</a>.</p>
+<p>Two pipelines do the work. The <strong>Post Pipeline</strong> finds, ranks and filters posts. The <strong>Blending Pipeline</strong> wraps it and adds what the model does not rank: ads, Who to Follow recommendations, prompts.</p>
+<p>Ranking sets the order. Whether a post can be shown at all is decided separately, by <a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/visibility-filtering" target="_blank" rel="noopener"><code>visibility-filtering/</code></a>, from the viewer's own actions such as blocks and mutes and from labels that other systems here attach to posts and accounts.</p>
+<hr />
+</section>
+<section data-id="main/system-architecture"><h2 id="at:main/system-architecture">System Architecture</h2>
+</section>
+<section data-id="main/request-path"><h3 id="at:main/request-path">Request Path</h3>
+<div class="dia"><svg viewBox="0 0 760 1621" role="group" aria-label="Request path diagram"><title>Request path diagram</title><desc>Steps run top to bottom.</desc><rect class="end" x="190.0" y="2.0" width="380.0" height="40.0" rx="20"/><text class="" x="380.0" y="26.3" font-size="15" text-anchor="middle"><tspan font-weight="600">For You feed request</tspan> </text><line class="ar" x1="380.0" y1="46.0" x2="380.0" y2="61.0"/><path class="ar" d="M375.0 54.0L380.0 61.0L385.0 54.0"/><rect class="out" x="2.0" y="64.0" width="756.0" height="1493.1" rx="12"/><text class="" x="20.0" y="92.3" font-size="16" text-anchor="start"><tspan font-weight="600">Home Mixer </tspan><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer" target="_blank" rel="noopener"><tspan font-weight="600">  home-mixer/</tspan></a> </text><rect class="band" x="20.0" y="110.0" width="720.0" height="1129.8" rx="10"/><text class="" x="36.0" y="137.3" font-size="15" text-anchor="start"><tspan font-weight="600">Post pipeline </tspan><a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/candidate_pipeline/phoenix_candidate_pipeline.rs" target="_blank" rel="noopener"><tspan font-weight="600">  PhoenixCandidatePipeline</tspan></a> </text><rect class="bx" x="36.0" y="151.3" width="688.0" height="147.3" rx="8"/><text class="" x="50.0" y="178.6" font-size="15" text-anchor="start"><tspan font-weight="600">1. </tspan><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/query_hydrators" target="_blank" rel="noopener"><tspan font-weight="600">Query hydration</tspan></a> </text><rect class="chip" x="50.0" y="191.6" width="585.8" height="27.0" rx="6"/><text class="" x="60.0" y="209.9" font-size="13.5" text-anchor="start"><tspan>user action sequence — the viewer&#x27;s recent engagements, and the main input to the model</tspan> </text><rect class="chip" x="50.0" y="224.6" width="99.0" height="27.0" rx="6"/><text class="" x="60.0" y="242.9" font-size="13.5" text-anchor="start"><tspan>following list</tspan> </text><rect class="chip" x="155.0" y="224.6" width="130.0" height="27.0" rx="6"/><text class="" x="165.0" y="242.9" font-size="13.5" text-anchor="start"><tspan>blocks and mutes</tspan> </text><rect class="chip" x="291.1" y="224.6" width="124.8" height="27.0" rx="6"/><text class="" x="301.1" y="242.9" font-size="13.5" text-anchor="start"><tspan>muted keywords</tspan> </text><rect class="chip" x="421.8" y="224.6" width="210.0" height="27.0" rx="6"/><text class="" x="431.8" y="242.9" font-size="13.5" text-anchor="start"><tspan>posts already seen and served</tspan> </text><rect class="chip" x="50.0" y="257.6" width="146.0" height="27.0" rx="6"/><text class="" x="60.0" y="275.9" font-size="13.5" text-anchor="start"><tspan>followed topics, etc.</tspan> </text><line class="ar" x1="380.0" y1="302.6" x2="380.0" y2="317.6"/><path class="ar" d="M375.0 310.6L380.0 317.6L385.0 310.6"/><rect class="bx" x="36.0" y="320.6" width="688.0" height="163.8" rx="8"/><text class="" x="50.0" y="347.9" font-size="15" text-anchor="start"><tspan font-weight="600">2. </tspan><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/sources" target="_blank" rel="noopener"><tspan font-weight="600">Candidate sources</tspan></a><tspan font-weight="600"> — queried in parallel</tspan> </text><rect class="in" x="50.0" y="360.9" width="268.0" height="105.5" rx="8"/><text class="mut" x="62.0" y="385.2" font-size="14" text-anchor="start"><tspan font-weight="600">In-network</tspan> </text><text class="" x="62.0" y="409.1" font-size="14" text-anchor="start"><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/thunder" target="_blank" rel="noopener"><tspan font-weight="600">Thunder</tspan></a> </text><text class="" x="62.0" y="428.9" font-size="14" text-anchor="start"><tspan>recent posts from the accounts the</tspan> </text><text class="" x="62.0" y="448.8" font-size="14" text-anchor="start"><tspan>viewer follows</tspan> </text><rect class="in" x="330.0" y="360.9" width="380.0" height="109.5" rx="8"/><text class="mut" x="342.0" y="385.2" font-size="14" text-anchor="start"><tspan font-weight="600">Out-of-network</tspan> </text><text class="" x="342.0" y="409.1" font-size="14" text-anchor="start"><a href="#phoenix/phoenix-recommendation-system"><tspan font-weight="600">Phoenix retrieval</tspan></a> </text><text class="" x="492.0" y="409.1" font-size="14" text-anchor="start"><tspan>retrieval model</tspan> </text><text class="" x="342.0" y="430.9" font-size="14" text-anchor="start"><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/simclusters" target="_blank" rel="noopener"><tspan font-weight="600">SimClusters</tspan></a> </text><text class="" x="492.0" y="430.9" font-size="14" text-anchor="start"><tspan>cluster similarity</tspan> </text><text class="" x="342.0" y="452.8" font-size="14" text-anchor="start"><a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/sources/popular_posts_source.rs" target="_blank" rel="noopener"><tspan font-weight="600">Popular posts</tspan></a> </text><text class="" x="492.0" y="452.8" font-size="14" text-anchor="start"><tspan>shared list</tspan> </text><line class="ar" x1="380.0" y1="488.4" x2="380.0" y2="503.4"/><path class="ar" d="M375.0 496.4L380.0 503.4L385.0 496.4"/><rect class="bx" x="36.0" y="506.4" width="688.0" height="114.3" rx="8"/><text class="" x="50.0" y="533.7" font-size="15" text-anchor="start"><tspan font-weight="600">3. </tspan><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/candidate_hydrators" target="_blank" rel="noopener"><tspan font-weight="600">Candidate hydration</tspan></a> </text><rect class="chip" x="50.0" y="546.7" width="144.9" height="27.0" rx="6"/><text class="" x="60.0" y="565.0" font-size="13.5" text-anchor="start"><tspan>post text and media</tspan> </text><rect class="chip" x="200.9" y="546.7" width="227.0" height="27.0" rx="6"/><text class="" x="210.9" y="565.0" font-size="13.5" text-anchor="start"><tspan>author details and account labels</tspan> </text><rect class="chip" x="433.9" y="546.7" width="97.4" height="27.0" rx="6"/><text class="" x="443.9" y="565.0" font-size="13.5" text-anchor="start"><tspan>quoted post</tspan> </text><rect class="chip" x="537.2" y="546.7" width="79.2" height="27.0" rx="6"/><text class="" x="547.2" y="565.0" font-size="13.5" text-anchor="start"><tspan>language</tspan> </text><rect class="chip" x="50.0" y="579.7" width="145.9" height="27.0" rx="6"/><text class="" x="60.0" y="598.0" font-size="13.5" text-anchor="start"><tspan>engagement counts</tspan> </text><rect class="chip" x="201.9" y="579.7" width="166.6" height="27.0" rx="6"/><text class="" x="211.9" y="598.0" font-size="13.5" text-anchor="start"><tspan>subscription status, etc.</tspan> </text><line class="ar" x1="380.0" y1="624.7" x2="380.0" y2="639.7"/><path class="ar" d="M375.0 632.7L380.0 639.7L385.0 632.7"/><rect class="bx" x="36.0" y="642.7" width="688.0" height="147.3" rx="8"/><text class="" x="50.0" y="670.0" font-size="15" text-anchor="start"><tspan font-weight="600">4. </tspan><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/filters" target="_blank" rel="noopener"><tspan font-weight="600">Pre-scoring filters</tspan></a> </text><rect class="chip" x="50.0" y="683.0" width="179.7" height="27.0" rx="6"/><text class="" x="60.0" y="701.3" font-size="13.5" text-anchor="start"><tspan>duplicates across sources</tspan> </text><rect class="chip" x="235.7" y="683.0" width="142.8" height="27.0" rx="6"/><text class="" x="245.7" y="701.3" font-size="13.5" text-anchor="start"><tspan>older than 48 hours</tspan> </text><rect class="chip" x="384.6" y="683.0" width="161.8" height="27.0" rx="6"/><text class="" x="394.6" y="701.3" font-size="13.5" text-anchor="start"><tspan>the viewer&#x27;s own posts</tspan> </text><rect class="chip" x="50.0" y="716.0" width="202.7" height="27.0" rx="6"/><text class="" x="60.0" y="734.3" font-size="13.5" text-anchor="start"><tspan>blocked and muted accounts</tspan> </text><rect class="chip" x="258.7" y="716.0" width="124.8" height="27.0" rx="6"/><text class="" x="268.7" y="734.3" font-size="13.5" text-anchor="start"><tspan>muted keywords</tspan> </text><rect class="chip" x="389.5" y="716.0" width="162.1" height="27.0" rx="6"/><text class="" x="399.5" y="734.3" font-size="13.5" text-anchor="start"><tspan>already seen or served</tspan> </text><rect class="chip" x="50.0" y="749.0" width="342.9" height="27.0" rx="6"/><text class="" x="60.0" y="767.3" font-size="13.5" text-anchor="start"><tspan>subscriber-only posts the viewer cannot access, etc.</tspan> </text><line class="ar" x1="380.0" y1="794.0" x2="380.0" y2="809.0"/><path class="ar" d="M375.0 802.0L380.0 809.0L385.0 802.0"/><rect class="bx" x="36.0" y="812.0" width="688.0" height="143.8" rx="8"/><text class="" x="50.0" y="839.3" font-size="15" text-anchor="start"><tspan font-weight="600">5. Scoring</tspan> </text><text class="" x="50.0" y="866.6" font-size="14" text-anchor="start"><a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/scorers/phoenix_scorer.rs" target="_blank" rel="noopener"><tspan font-weight="600">PhoenixScorer</tspan></a> </text><text class="" x="180.0" y="866.6" font-size="14" text-anchor="start"><tspan>a probability for each action the viewer might take</tspan> </text><text class="" x="50.0" y="891.5" font-size="14" text-anchor="start"><a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/scorers/value_model.rs" target="_blank" rel="noopener"><tspan font-weight="600">RankingScorer</tspan></a> </text><text class="" x="180.0" y="891.5" font-size="14" text-anchor="start"><tspan>weighted sum, then repeated-author decay, an out-of-network discount, a</tspan> </text><text class="" x="180.0" y="911.4" font-size="14" text-anchor="start"><tspan>new-author boost</tspan> </text><text class="" x="50.0" y="936.2" font-size="14" text-anchor="start"><a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/scorers/vm_ranker.rs" target="_blank" rel="noopener"><tspan font-weight="600">VMRanker</tspan></a> </text><text class="" x="180.0" y="936.2" font-size="14" text-anchor="start"><tspan>calls the scoring/reranking service in </tspan><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/vm-ranker" target="_blank" rel="noopener"><tspan>vm-ranker/</tspan></a> </text><line class="ar" x1="380.0" y1="959.8" x2="380.0" y2="974.8"/><path class="ar" d="M375.0 967.8L380.0 974.8L385.0 967.8"/><rect class="bx" x="36.0" y="977.8" width="688.0" height="74.2" rx="8"/><text class="" x="50.0" y="1005.1" font-size="15" text-anchor="start"><tspan font-weight="600">6. Selection — </tspan><a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/selectors/top_k_score_selector.rs" target="_blank" rel="noopener"><tspan font-weight="600">TopKScoreSelector</tspan></a> </text><text class="" x="50.0" y="1032.4" font-size="14" text-anchor="start"><tspan>sort by final score, keep the top K</tspan> </text><line class="ar" x1="380.0" y1="1056.0" x2="380.0" y2="1071.0"/><path class="ar" d="M375.0 1064.0L380.0 1071.0L385.0 1064.0"/><rect class="bx" x="36.0" y="1074.0" width="688.0" height="151.8" rx="8"/><text class="" x="50.0" y="1101.3" font-size="15" text-anchor="start"><tspan font-weight="600">7. </tspan><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/filters" target="_blank" rel="noopener"><tspan font-weight="600">Post-selection filters</tspan></a><tspan font-weight="600"> — after the order is fixed</tspan> </text><text class="" x="50.0" y="1128.6" font-size="14" text-anchor="start"><a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/candidate_hydrators/vf_candidate_hydrator.rs" target="_blank" rel="noopener"><tspan font-weight="600">VFCandidateHydrator</tspan></a> </text><text class="" x="250.0" y="1128.6" font-size="14" text-anchor="start"><tspan>asks </tspan><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/visibility-filtering" target="_blank" rel="noopener"><tspan>visibility-filtering/</tspan></a><tspan> per post and viewer</tspan> </text><text class="" x="50.0" y="1153.5" font-size="14" text-anchor="start"><a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/filters/vf_filter.rs" target="_blank" rel="noopener"><tspan font-weight="600">VFFilter</tspan></a> </text><text class="" x="250.0" y="1153.5" font-size="14" text-anchor="start"><tspan>removes the posts it said to drop</tspan> </text><text class="" x="50.0" y="1178.4" font-size="14" text-anchor="start"><a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/filters/dedup_conversation_filter.rs" target="_blank" rel="noopener"><tspan font-weight="600">DedupConversationFilter</tspan></a> </text><text class="" x="250.0" y="1178.4" font-size="14" text-anchor="start"><tspan>collapses branches of one conversation</tspan> </text><line class="ar" x1="276.0" y1="1202.0" x2="252.0" y2="1202.0"/><path class="ar" d="M259.0 1207.0L252.0 1202.0L259.0 1197.0"/><text class="mut" x="284.0" y="1206.2" font-size="14" text-anchor="start"><tspan>these labels come from the Labeling Path</tspan> </text><rect class="band" x="20.0" y="1253.8" width="720.0" height="287.2" rx="10"/><text class="" x="36.0" y="1281.1" font-size="15" text-anchor="start"><tspan font-weight="600">Blending pipeline </tspan><a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/candidate_pipeline/for_you_candidate_pipeline.rs" target="_blank" rel="noopener"><tspan font-weight="600">  ForYouCandidatePipeline</tspan></a> </text><rect class="bx" x="36.0" y="1295.1" width="688.0" height="128.6" rx="8"/><text class="" x="50.0" y="1321.4" font-size="14" text-anchor="start"><tspan>the ranked posts are one source here; the others add non-post items:</tspan> </text><rect class="chip" x="50.0" y="1334.0" width="42.2" height="27.0" rx="6"/><text class="" x="60.0" y="1352.3" font-size="13.5" text-anchor="start"><tspan>ads</tspan> </text><rect class="chip" x="98.2" y="1334.0" width="111.1" height="27.0" rx="6"/><text class="" x="108.2" y="1352.3" font-size="13.5" text-anchor="start"><tspan>Who to Follow</tspan> </text><rect class="chip" x="215.3" y="1334.0" width="73.6" height="27.0" rx="6"/><text class="" x="225.3" y="1352.3" font-size="13.5" text-anchor="start"><tspan>prompts</tspan> </text><rect class="chip" x="294.9" y="1334.0" width="138.6" height="27.0" rx="6"/><text class="" x="304.9" y="1352.3" font-size="13.5" text-anchor="start"><tspan>push-to-home, etc.</tspan> </text><text class="" x="50.0" y="1384.3" font-size="14" text-anchor="start"><a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/selectors/blender_selector.rs" target="_blank" rel="noopener"><tspan>BlenderSelector</tspan></a><tspan> interleaves them. The default </tspan><a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/ads/partition_organic_blender.rs" target="_blank" rel="noopener"><tspan>ads blender</tspan></a><tspan> reorders posts for ad adjacency. Who to</tspan> </text><text class="" x="50.0" y="1404.2" font-size="14" text-anchor="start"><tspan>Follow and prompts go at fixed positions.</tspan> </text><line class="ar" x1="380.0" y1="1427.8" x2="380.0" y2="1442.8"/><path class="ar" d="M375.0 1435.8L380.0 1442.8L385.0 1435.8"/><rect class="bx" x="36.0" y="1445.8" width="688.0" height="81.3" rx="8"/><text class="" x="50.0" y="1473.1" font-size="15" text-anchor="start"><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/side_effects" target="_blank" rel="noopener"><tspan font-weight="600">Side effects</tspan></a><tspan font-weight="600"> — after the response is sent</tspan> </text><rect class="chip" x="50.0" y="1486.1" width="219.2" height="27.0" rx="6"/><text class="" x="60.0" y="1504.4" font-size="13.5" text-anchor="start"><tspan>record which posts were served</tspan> </text><rect class="chip" x="275.2" y="1486.1" width="158.9" height="27.0" rx="6"/><text class="" x="285.2" y="1504.4" font-size="13.5" text-anchor="start"><tspan>refresh the post cache</tspan> </text><rect class="chip" x="440.2" y="1486.1" width="199.1" height="27.0" rx="6"/><text class="" x="450.2" y="1504.4" font-size="13.5" text-anchor="start"><tspan>log ad and client events, etc.</tspan> </text><line class="ar" x1="380.0" y1="1561.1" x2="380.0" y2="1576.1"/><path class="ar" d="M375.0 1569.1L380.0 1576.1L385.0 1569.1"/><rect class="end" x="190.0" y="1579.1" width="380.0" height="40.0" rx="20"/><text class="" x="380.0" y="1603.4" font-size="15" text-anchor="middle"><tspan font-weight="600">Ranked For You timeline</tspan> </text></svg></div>
+<p>Stages can be switched on and off individually, with defaults in <a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/params/param.rs" target="_blank" rel="noopener"><code>home-mixer/params/param.rs</code></a> — see <a href="#main/experiments-and-configuration">Experiments and Configuration</a> for how those defaults relate to what runs in production.</p>
+</section>
+<section data-id="main/labeling-path"><h3 id="at:main/labeling-path">Labeling Path</h3>
+<div class="dia"><svg viewBox="0 0 760 1174" role="group" aria-label="Labeling path diagram"><title>Labeling path diagram</title><desc>Steps run top to bottom.</desc><rect class="band" x="2.0" y="2.0" width="756.0" height="245.9" rx="8"/><text class="" x="20.0" y="34.3" font-size="16" text-anchor="start"><tspan font-weight="600">1. Content understanding — happens continuously, not on the request path</tspan> </text><rect class="bx" x="20.0" y="49.7" width="353.0" height="180.2" rx="8"/><text class="mut" x="34.0" y="76.0" font-size="14" text-anchor="start"><tspan font-weight="600">Posts and media</tspan> </text><text class="" x="34.0" y="100.9" font-size="14" text-anchor="start"><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/grox" target="_blank" rel="noopener"><tspan font-weight="600">grox/</tspan></a> </text><text class="" x="176.0" y="100.9" font-size="14" text-anchor="start"><tspan>classifiers for text and</tspan> </text><text class="" x="176.0" y="120.8" font-size="14" text-anchor="start"><tspan>media</tspan> </text><text class="" x="34.0" y="145.6" font-size="14" text-anchor="start"><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/media-model-proxy" target="_blank" rel="noopener"><tspan font-weight="600">media-model-proxy/</tspan></a> </text><text class="" x="176.0" y="145.6" font-size="14" text-anchor="start"><tspan>image and video models</tspan> </text><text class="" x="34.0" y="170.5" font-size="14" text-anchor="start"><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/clip" target="_blank" rel="noopener"><tspan font-weight="600">clip/</tspan></a> </text><text class="" x="176.0" y="170.5" font-size="14" text-anchor="start"><tspan>image and text</tspan> </text><text class="" x="176.0" y="190.4" font-size="14" text-anchor="start"><tspan>embeddings the media</tspan> </text><text class="" x="176.0" y="210.3" font-size="14" text-anchor="start"><tspan>models use</tspan> </text><rect class="bx" x="387.0" y="49.7" width="353.0" height="160.3" rx="8"/><text class="mut" x="401.0" y="76.0" font-size="14" text-anchor="start"><tspan font-weight="600">Accounts</tspan> </text><text class="" x="401.0" y="100.9" font-size="14" text-anchor="start"><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/agatha" target="_blank" rel="noopener"><tspan font-weight="600">agatha/</tspan></a> </text><text class="" x="505.0" y="100.9" font-size="14" text-anchor="start"><tspan>blocks and reports relative to</tspan> </text><text class="" x="505.0" y="120.8" font-size="14" text-anchor="start"><tspan>favorites</tspan> </text><text class="" x="401.0" y="145.6" font-size="14" text-anchor="start"><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/bdsm" target="_blank" rel="noopener"><tspan font-weight="600">bdsm/</tspan></a> </text><text class="" x="505.0" y="145.6" font-size="14" text-anchor="start"><tspan>inauthentic behavior</tspan> </text><text class="" x="401.0" y="170.5" font-size="14" text-anchor="start"><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/user-cred-v2" target="_blank" rel="noopener"><tspan font-weight="600">user-cred-v2/</tspan></a> </text><text class="" x="505.0" y="170.5" font-size="14" text-anchor="start"><tspan>PageRank over follow and</tspan> </text><text class="" x="505.0" y="190.4" font-size="14" text-anchor="start"><tspan>engagement edges</tspan> </text><line class="ar" x1="380.0" y1="251.9" x2="380.0" y2="266.9"/><path class="ar" d="M375.0 259.9L380.0 266.9L385.0 259.9"/><rect class="band" x="2.0" y="269.9" width="756.0" height="261.1" rx="8"/><text class="" x="20.0" y="302.2" font-size="16" text-anchor="start"><tspan font-weight="600">2. Labeling rules</tspan> </text><rect class="bx" x="20.0" y="317.6" width="720.0" height="65.8" rx="8"/><text class="" x="34.0" y="343.9" font-size="14" text-anchor="start"><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/scarecrow" target="_blank" rel="noopener"><tspan>scarecrow/</tspan></a><tspan> reacts to events as they happen. Embeds </tspan><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/botmaker" target="_blank" rel="noopener"><tspan>botmaker/</tspan></a><tspan> as its rule engine and loads rules from</tspan> </text><text class="" x="34.0" y="363.8" font-size="14" text-anchor="start"><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/botmaker-rules/scarecrow" target="_blank" rel="noopener"><tspan>botmaker-rules/scarecrow/</tspan></a><tspan>. A rule reads: on this event, if these conditions hold, apply this label.</tspan> </text><rect class="bx" x="20.0" y="392.4" width="720.0" height="65.8" rx="8"/><text class="" x="34.0" y="418.6" font-size="14" text-anchor="start"><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/abuse-enforcement-service" target="_blank" rel="noopener"><tspan>abuse-enforcement-service/</tspan></a><tspan> reads model scores about an account. Its rules label the account or its posts,</tspan> </text><text class="" x="34.0" y="438.5" font-size="14" text-anchor="start"><tspan>challenge it, or suspend it. It does not re-apply an action overturned on appeal (</tspan><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/abuse-ledger-service" target="_blank" rel="noopener"><tspan>abuse-ledger-service/</tspan></a><tspan>).</tspan> </text><rect class="bx" x="20.0" y="467.1" width="720.0" height="45.9" rx="8"/><text class="" x="34.0" y="493.4" font-size="14" text-anchor="start"><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/safety-label-user-agg" target="_blank" rel="noopener"><tspan>safety-label-user-agg/</tspan></a><tspan> labels an account for what its posts collected.</tspan> </text><line class="ar" x1="380.0" y1="535.0" x2="380.0" y2="550.0"/><path class="ar" d="M375.0 543.0L380.0 550.0L385.0 543.0"/><rect class="band" x="2.0" y="553.0" width="756.0" height="85.6" rx="8"/><text class="" x="20.0" y="585.3" font-size="16" text-anchor="start"><tspan font-weight="600">3. Storage</tspan> </text><text class="" x="20.0" y="615.0" font-size="14" text-anchor="start"><tspan>labels are written to storage, and read back on the request path</tspan> </text><line class="ar" x1="380.0" y1="642.6" x2="380.0" y2="657.6"/><path class="ar" d="M375.0 650.6L380.0 657.6L385.0 650.6"/><rect class="band" x="2.0" y="660.6" width="756.0" height="313.1" rx="8"/><text class="" x="20.0" y="692.9" font-size="16" text-anchor="start"><tspan font-weight="600">4. Visibility filtering </tspan><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/visibility-filtering" target="_blank" rel="noopener"><tspan font-weight="600">  visibility-filtering/</tspan></a> </text><text class="" x="20.0" y="722.6" font-size="14" text-anchor="start"><tspan>for each post and viewer, one of four answers:</tspan> </text><rect class="t-ok" x="20.0" y="736.2" width="104.0" height="26.0" rx="6"/><text class="" x="72.0" y="753.5" font-size="13.5" text-anchor="middle"><tspan font-weight="600">Allow</tspan> </text><text class="" x="138.0" y="753.5" font-size="14" text-anchor="start"><tspan>show the post normally</tspan> </text><rect class="t-warn" x="20.0" y="770.2" width="104.0" height="26.0" rx="6"/><text class="" x="72.0" y="787.5" font-size="13.5" text-anchor="middle"><tspan font-weight="600">Notice</tspan> </text><text class="" x="138.0" y="787.5" font-size="14" text-anchor="start"><tspan>show the post with a notice attached to it</tspan> </text><rect class="t-warn" x="20.0" y="804.2" width="104.0" height="26.0" rx="6"/><text class="" x="72.0" y="821.5" font-size="13.5" text-anchor="middle"><tspan font-weight="600">Interstitial</tspan> </text><text class="" x="138.0" y="821.5" font-size="14" text-anchor="start"><tspan>show it behind an interstitial the viewer can tap through, e.g. for adult or graphic media</tspan> </text><rect class="t-no" x="20.0" y="838.2" width="104.0" height="26.0" rx="6"/><text class="" x="72.0" y="855.5" font-size="13.5" text-anchor="middle"><tspan font-weight="600">Drop</tspan> </text><text class="" x="138.0" y="855.5" font-size="14" text-anchor="start"><tspan>do not show it</tspan> </text><text class="" x="20.0" y="890.5" font-size="14" text-anchor="start"><tspan>the rules read the labels above, plus whether the viewer blocks, mutes or follows the author, whether that</tspan> </text><text class="" x="20.0" y="910.4" font-size="14" text-anchor="start"><tspan>account is protected, suspended or deactivated, subscriber-only status, and the viewer&#x27;s settings and country.</tspan> </text><text class="" x="20.0" y="930.2" font-size="14" text-anchor="start"><tspan>Some rules drop a post only when it is a recommendation from an account the viewer does not follow — spam</tspan> </text><text class="" x="20.0" y="950.1" font-size="14" text-anchor="start"><tspan>caught at high recall, for instance. The same post is allowed to a follower.</tspan> </text><line class="ar" x1="380.0" y1="977.7" x2="380.0" y2="992.7"/><path class="ar" d="M375.0 985.7L380.0 992.7L385.0 985.7"/><rect class="band" x="2.0" y="995.7" width="756.0" height="176.5" rx="8"/><text class="" x="20.0" y="1028.0" font-size="16" text-anchor="start"><tspan font-weight="600">5. </tspan><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/filters" target="_blank" rel="noopener"><tspan font-weight="600">Post-selection filters </tspan></a><a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/filters/vf_filter.rs" target="_blank" rel="noopener"><tspan font-weight="600">  VFFilter</tspan></a><tspan font-weight="600">, </tspan><a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/filters/ancillary_vf_filter.rs" target="_blank" rel="noopener"><tspan font-weight="600">AncillaryVFFilter</tspan></a> </text><rect class="t-no" x="20.0" y="1043.4" width="104.0" height="26.0" rx="6"/><text class="" x="72.0" y="1060.7" font-size="13.5" text-anchor="middle"><tspan font-weight="600">drop</tspan> </text><line class="ar" x1="131.0" y1="1056.4" x2="160.0" y2="1056.4"/><path class="ar" d="M153.0 1051.4L160.0 1056.4L153.0 1061.4"/><text class="" x="168.0" y="1060.7" font-size="14" text-anchor="start"><tspan>the post is removed after ranking, and so is any post whose ancestor in the thread,</tspan> </text><text class="" x="168.0" y="1080.6" font-size="14" text-anchor="start"><tspan>quoted post or reposted post was itself dropped</tspan> </text><rect class="t-warn" x="20.0" y="1094.2" width="104.0" height="26.0" rx="6"/><text class="" x="72.0" y="1111.5" font-size="13.5" text-anchor="middle"><tspan font-weight="600">interstitial</tspan> </text><line class="ar" x1="131.0" y1="1107.2" x2="160.0" y2="1107.2"/><path class="ar" d="M153.0 1102.2L160.0 1107.2L153.0 1112.2"/><text class="" x="168.0" y="1111.5" font-size="14" text-anchor="start"><tspan>the post stays in the feed; nothing in this repository draws the interstitial</tspan> </text><rect class="t-warn" x="20.0" y="1128.2" width="104.0" height="26.0" rx="6"/><text class="" x="72.0" y="1145.5" font-size="13.5" text-anchor="middle"><tspan font-weight="600">notice</tspan> </text><line class="ar" x1="131.0" y1="1141.2" x2="160.0" y2="1141.2"/><path class="ar" d="M153.0 1136.2L160.0 1141.2L153.0 1146.2"/><text class="" x="168.0" y="1145.5" font-size="14" text-anchor="start"><tspan>the post stays in the feed; nothing in this repository draws the notice</tspan> </text></svg></div>
+<hr />
+</section>
+<section data-id="main/components"><h2 id="at:main/components">Components</h2>
+</section>
+<section data-id="main/home-mixer-and-candidate-pipeline"><h3 id="at:main/home-mixer-and-candidate-pipeline">Home Mixer and Candidate Pipeline</h3>
+<div class="wide table"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer" target="_blank" rel="noopener"><code>home-mixer/</code></a></td>
+<td>Builds the For You feed: the pipeline stages, the scoring weights, and calls other systems on the request path.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/candidate-pipeline" target="_blank" rel="noopener"><code>candidate-pipeline/</code></a></td>
+<td>The framework <code>home-mixer</code> is built on. Defines the stage types — source, hydrator, filter, scorer, selector, side effect — and runs them, in parallel where it can.</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section data-id="main/candidate-sources"><h3 id="at:main/candidate-sources">Candidate Sources</h3>
+<div class="wide table"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/thunder" target="_blank" rel="noopener"><code>thunder/</code></a></td>
+<td>Holds recent posts in memory as they are published, and returns those from the accounts a viewer follows.</td>
+</tr>
+<tr>
+<td><a href="#phoenix/phoenix-recommendation-system"><code>phoenix/</code></a> retrieval</td>
+<td>Embeds the viewer and each post as vectors, and returns the posts nearest the viewer.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/simclusters" target="_blank" rel="noopener"><code>simclusters/</code></a></td>
+<td>Clusters accounts and posts by who engages with what, then uses the clusters to find candidates.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/sources/popular_posts_source.rs" target="_blank" rel="noopener"><code>popular_posts_source.rs</code></a></td>
+<td>A shared list of popular recent posts, initially from the most-followed active accounts.</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section data-id="main/retrieval-index"><h3 id="at:main/retrieval-index">Retrieval Index</h3>
+<div class="wide table"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/phoenix-rankall" target="_blank" rel="noopener"><code>phoenix-rankall/</code></a></td>
+<td>Maintains the index of posts Phoenix retrieval queries, updating it as events arrive.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/phoenix-rankall-strato" target="_blank" rel="noopener"><code>phoenix-rankall-strato/</code></a></td>
+<td>The event layer that determines which index a post belongs in, consulting visibility filtering first.</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section data-id="main/ranking"><h3 id="at:main/ranking">Ranking</h3>
+<div class="wide table"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#phoenix/phoenix-recommendation-system"><code>phoenix/</code></a> ranking</td>
+<td>Predicts how likely the viewer is to take each action on each post. Training and serving code, in JAX with a Rust serving layer.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/vm-ranker" target="_blank" rel="noopener"><code>vm-ranker/</code></a></td>
+<td>The service <code>VMRanker</code> calls to score and rerank posts: applies user debiasing, computes the weighted value-model score, and reorders candidates with DPP over their embeddings.</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section data-id="main/content-understanding"><h3 id="at:main/content-understanding">Content Understanding</h3>
+<p>These produce the scores and labels that Visibility Filtering reads.</p>
+<div class="wide table"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/grox" target="_blank" rel="noopener"><code>grox/</code></a></td>
+<td>Runs as posts are published. Classifiers for categories such as spam, adult content and violent media, plus numeric representations of a post's text and images.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/media-model-proxy" target="_blank" rel="noopener"><code>media-model-proxy/</code></a></td>
+<td>Serves the image and video models: adult content, violence and gore, hateful symbols, subject matter, and matching against known media.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/clip" target="_blank" rel="noopener"><code>clip/</code></a></td>
+<td>Trains the image and text embedding model whose media embeddings the classifiers above take as input.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/agatha" target="_blank" rel="noopener"><code>agatha/</code></a></td>
+<td>Offline batch jobs that label an account from how others respond to its posts: blocks, reports and spam reports relative to favorites, plus spam-suspension and adult-content labels.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/bdsm" target="_blank" rel="noopener"><code>bdsm/</code></a></td>
+<td>Reads the sequence of actions an account takes over time to identify signs of inauthentic or abusive behavior.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/user-cred-v2" target="_blank" rel="noopener"><code>user-cred-v2/</code></a></td>
+<td>Runs PageRank over the follow graph and engagement edges, and turns the resulting mass into a per-account score.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/adult-content" target="_blank" rel="noopener"><code>adult-content/</code></a></td>
+<td>Trains and calibrates a classifier for adult media.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/pnsfwmedia" target="_blank" rel="noopener"><code>pnsfwmedia/</code></a></td>
+<td>An adult-media classifier that combines CLIP media embeddings with account-level scores, including the calibrated score from <code>agatha</code>.</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section data-id="main/visibility-filtering"><h3 id="at:main/visibility-filtering">Visibility Filtering</h3>
+<div class="wide table"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/visibility-filtering" target="_blank" rel="noopener"><code>visibility-filtering/</code></a></td>
+<td>Determines whether a post is shown to a viewer. Each level's rules, in evaluation order, are in <a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/visibility-filtering/rules/levels.rs" target="_blank" rel="noopener"><code>rules/levels.rs</code></a>.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/scarecrow" target="_blank" rel="noopener"><code>scarecrow/</code></a></td>
+<td>Applies label rules to events as they happen. Embeds <code>botmaker</code> as its rule engine.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/botmaker" target="_blank" rel="noopener"><code>botmaker/</code></a></td>
+<td>That rule engine: the language rules are written in, its compiler, and its runtime.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/botmaker-rules" target="_blank" rel="noopener"><code>botmaker-rules/</code></a></td>
+<td>The rules <code>scarecrow</code> loads. To reduce the risk of gaming to circumvent these systems, some rules aren't currently in this repository.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/abuse-enforcement-service" target="_blank" rel="noopener"><code>abuse-enforcement-service/</code></a></td>
+<td>Acts on model scores about an account rather than on events: labels it or its posts, challenges it, or suspends it.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/abuse-ledger-service" target="_blank" rel="noopener"><code>abuse-ledger-service/</code></a></td>
+<td>Answers whether an account has an active appeal hold: when an enforcement is overturned on appeal, <code>abuse-enforcement-service</code> does not re-apply that action for a fixed period, set per appeal queue.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/safety-label-user-agg" target="_blank" rel="noopener"><code>safety-label-user-agg/</code></a></td>
+<td>Labels an account for what its posts collected.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/visibility-filtering-client" target="_blank" rel="noopener"><code>visibility-filtering-client/</code></a></td>
+<td>The client callers use to reach visibility filtering.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/safety-label-store" target="_blank" rel="noopener"><code>safety-label-store/</code></a></td>
+<td>Serves post safety labels to visibility filtering and other callers: reads and caches them, invalidates stale entries, and decodes stored labels.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/safety-label-store-client" target="_blank" rel="noopener"><code>safety-label-store-client/</code></a></td>
+<td>The client callers use to fetch post safety labels from <code>safety-label-store</code>.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/safety-label-store-types" target="_blank" rel="noopener"><code>safety-label-store-types/</code></a></td>
+<td>The post safety-label types and decoding shared by <code>visibility-filtering</code>, its callers and <code>safety-label-store</code>.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/visibility-common" target="_blank" rel="noopener"><code>visibility-common/</code></a></td>
+<td>RPC plumbing shared by <code>visibility-filtering</code> and <code>visibility-filtering-client</code>.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/under-the-hood" target="_blank" rel="noopener"><code>under-the-hood/</code></a></td>
+<td>Builds the per-account <a href="#main/under-the-hood-label-transparency-tool">Under the Hood</a> report: daily jobs collect the labels applied to an account and its posts, which the serving layer aggregates over a period, and displays as a <a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/under-the-hood/jetfuel" target="_blank" rel="noopener">page</a> or JSON file.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/takedowns" target="_blank" rel="noopener"><code>takedowns/</code></a></td>
+<td>Produces the takedown-reason list that <a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/visibility-filtering/rules/context.rs" target="_blank" rel="noopener"><code>rules/context.rs</code></a> applies: the tweet entity service merges a post's own reasons with its author's account-level ones.</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+</section>
+<section data-id="main/how-it-works"><h2 id="at:main/how-it-works">How It Works</h2>
+</section>
+<section data-id="main/scoring-and-ranking"><h3 id="at:main/scoring-and-ranking">Scoring and Ranking</h3>
+<p>Phoenix predicts a probability for each action:</p>
+<pre class="wide"><code>Engagement    favorite · reply · repost · quote · share · share via DM · share via copy link
+Clicks        post · profile · link · photo expand · video open · quoted post
+Attention     video quality view · dwell · dwell time · click dwell time · video continuation seconds · profile visit seconds
+Author        follow author
+Negative      not interested · mute author · block author · report · not dwelled
+</code></pre>
+<p><code>RankingScorer</code> combines them:</p>
+<pre class="wide"><code>Final Score = Σ (weight_i × P(action_i))
+</code></pre>
+<p>Positive actions carry positive weights, negative actions negative ones. The weights live in <a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/vm-ranker/params.rs" target="_blank" rel="noopener"><code>vm-ranker/params.rs</code></a> (used by the <code>vm-ranker</code> scoring/reranking service) and <a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/params/param.rs" target="_blank" rel="noopener"><code>home-mixer/params/param.rs</code></a> (used by <code>home-mixer</code>'s local fallback scorer); the shared arithmetic is in <a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/xai-value-model/scoring.rs" target="_blank" rel="noopener"><code>xai-value-model/scoring.rs</code></a>.</p>
+<p>There is a common misconception to be aware of about the weights: they scale the predicted probabilities (or predicted continuous values, e.g. dwell time) — they do <em>not</em> scale the raw engagement counts, so e.g. it'd be incorrect to see that a report has 468 times higher weight than a like and conclude that e.g. &quot;1 report cancels out 468 likes&quot;. The weights are a multiple on your own predicted probability of Liking, Reporting, etc, which is substantially driven by your own behavior.</p>
+<p>Three adjustments follow:</p>
+<ul>
+<li><strong>Author Diversity</strong>: each post after an author's first is multiplied by a decaying factor, down to a floor.</li>
+<li><strong>Out-of-Network Discount</strong>: posts from accounts the viewer does not follow are multiplied by a factor below 1, as are replies and reposts from accounts the viewer does follow.</li>
+<li><strong>New-Author Boost</strong>: posts from authors whose impressions are below a threshold are lifted toward a target position.</li>
+</ul>
+<p><code>VMRanker</code> calls <a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/vm-ranker" target="_blank" rel="noopener"><code>vm-ranker/</code></a>, a separate service that applies user debiasing, computes the value-model score (using the same shared <a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/xai-value-model/scoring.rs" target="_blank" rel="noopener"><code>xai-value-model/scoring.rs</code></a> arithmetic when <code>ComputeValueModel</code> is enabled), and reorders the result with DPP.</p>
+</section>
+<section data-id="main/filtering"><h3 id="at:main/filtering">Filtering</h3>
+<p><strong>Pre-Scoring Filters</strong> (<a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/filters" target="_blank" rel="noopener"><code>home-mixer/filters/</code></a>), in order:</p>
+<div class="wide table"><table>
+<thead>
+<tr>
+<th>Filter</th>
+<th>Removes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DropDuplicatesFilter</code></td>
+<td>The same post returned by more than one source</td>
+</tr>
+<tr>
+<td><code>CoreDataHydrationFilter</code></td>
+<td>Posts whose text and metadata failed to load</td>
+</tr>
+<tr>
+<td><code>AgeFilter</code></td>
+<td>Posts older than 48 hours</td>
+</tr>
+<tr>
+<td><code>SelfTweetFilter</code></td>
+<td>The viewer's own posts</td>
+</tr>
+<tr>
+<td><code>OONRetweetReplyFilter</code></td>
+<td>Reposts and replies from accounts the viewer does not follow, and replies whose parent is missing</td>
+</tr>
+<tr>
+<td><code>OONNsfwSimclustersFilter</code></td>
+<td>SimClusters posts whose author is flagged for adult content, when the viewer does not follow them</td>
+</tr>
+<tr>
+<td><code>RetweetDeduplicationFilter</code></td>
+<td>Repeated reposts of the same post</td>
+</tr>
+<tr>
+<td><code>IneligibleSubscriptionFilter</code></td>
+<td>Subscriber-only posts the viewer cannot access</td>
+</tr>
+<tr>
+<td><code>PreviouslySeenPostsFilter</code></td>
+<td>Posts the viewer has already been shown</td>
+</tr>
+<tr>
+<td><code>PreviouslySeenPostsBackupFilter</code></td>
+<td>The same, from a second record of impressions</td>
+</tr>
+<tr>
+<td><code>PreviouslyServedPostsFilter</code></td>
+<td>Posts already served earlier in the session</td>
+</tr>
+<tr>
+<td><code>ViewerMutedKeywordFilter</code></td>
+<td>Posts matching the viewer's muted keywords</td>
+</tr>
+<tr>
+<td><code>AuthorSocialgraphFilter</code></td>
+<td>Posts from accounts the viewer blocks or mutes</td>
+</tr>
+<tr>
+<td><code>LicensedGamblingContentFilter</code></td>
+<td>Posts involving licensed gambling accounts the viewer does not follow, for viewers who have opted out of gambling content in enabled countries (<a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/params/param.rs" target="_blank" rel="noopener">countries and account list</a>)</td>
+</tr>
+<tr>
+<td><code>VideoFilter</code></td>
+<td>Video posts, when the request excludes video</td>
+</tr>
+<tr>
+<td><code>TopicIdsFilter</code></td>
+<td>Posts outside the requested topics, and posts in excluded topics</td>
+</tr>
+<tr>
+<td><code>FairShareRankingFilter</code></td>
+<td>Posts past Phoenix's 2,800-post budget, cut from each retrieval source in proportion to its share</td>
+</tr>
+</tbody>
+</table></div>
+<p>Already-seen posts are handled twice over: <code>ThunderSource</code> is passed the list and leaves them out, the other sources are not, so their repeats are caught by the filters above.</p>
+<p><strong>Post-Selection Filters:</strong></p>
+<div class="wide table"><table>
+<thead>
+<tr>
+<th>Filter</th>
+<th>Removes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VFFilter</code></td>
+<td>Posts <code>visibility-filtering/</code> answered drop for</td>
+</tr>
+<tr>
+<td><code>AncillaryVFFilter</code></td>
+<td>Posts whose parent, quoted or reposted post was itself dropped</td>
+</tr>
+<tr>
+<td><code>AncestorVideoFilter</code></td>
+<td>Replies whose parent or thread root has video, when the request excludes video</td>
+</tr>
+<tr>
+<td><code>DedupConversationFilter</code></td>
+<td>Additional branches of the same conversation</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two things to know about how the rules run:</p>
+<ul>
+<li>The first rule that answers drop ends the evaluation.</li>
+<li>A further set of rules applies only when the post is a recommendation from an account the viewer does not follow, and those rules can only drop — spam caught at high recall, for instance. The same post is allowed to a follower. Both sets are listed in evaluation order in <a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/visibility-filtering/rules/levels.rs" target="_blank" rel="noopener"><code>visibility-filtering/rules/levels.rs</code></a>.</li>
+</ul>
+<hr />
+</section>
+<section data-id="main/experiments-and-configuration"><h2 id="at:main/experiments-and-configuration">Experiments and Configuration</h2>
+<p>As we work to improve the algorithm we regularly run experiments on a small percentage of timeline traffic. Our aim is for experiments running at a notable share of traffic — e.g. 10% or more — to be visible in this repository.</p>
+<p>To enable experimentation, many tunable values are read from a configuration system rather than written into the code. To help people understand the production defaults, we run cron scripts that set the defaults in this repository's code to be the primary production values, for example in <a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer/params/param.rs" target="_blank" rel="noopener"><code>home-mixer/params/param.rs</code></a> and <a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/vm-ranker/params.rs" target="_blank" rel="noopener"><code>vm-ranker/params.rs</code></a>.</p>
+<p><a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/docs/BIDIRECTIONAL_BOOST_CHANGE.md" target="_blank" rel="noopener"><code>docs/BIDIRECTIONAL_BOOST_CHANGE.md</code></a> follows a widely-discussed timeline change, exemplifying what you would see as a param value changes over time.</p>
+<hr />
+</section>
+<section data-id="main/whats-not-in-this-repo"><h2 id="at:main/whats-not-in-this-repo">What's not in this repo?</h2>
+<p>We believe transparency is important for trust, and our aim is for the public to be able to understand how posts are distributed on X, so they can audit, critique or even help improve the system.</p>
+<p>One challenge with making code that impacts post distribution public is that people could use it to try to game the system. To reduce the risk of this, there are a limited set of files not currently published in the repository, e.g.:</p>
+<ul>
+<li>Grox prompts. E.g. the j2 files with the specific LLM prompts used in Grox.</li>
+<li>Some botmaker rules</li>
+</ul>
+<p>However, we still want the public to have insight into these systems. To accomplish that, we're piloting a new <a href="#main/under-the-hood-label-transparency-tool">transparency tool</a> that will show people the visibility-impacting labels that have been applied to their account and posts. This approach has multiple benefits:</p>
+<ul>
+<li>one can see the outcomes of these systems (and whether they affect their own account)</li>
+<li>one can see whether labels have been manually applied outside of automated systems</li>
+<li>one can match any labels present on their account to the code to understand if or how the visibility of their posts is affected, and critique it if desired</li>
+</ul>
+<p>We believe the combination of code + transparent outputs is a powerful one for public transparency, and welcome feedback.</p>
+</section>
+<section data-id="main/deployment-related-code"><h3 id="at:main/deployment-related-code">Deployment-related code</h3>
+<p>The focus of the repository is transparency into the code that affects post visibility in the For You timeline. All of the code here is inspectable, and some of the code is even designed to be runnable end-to-end — e.g. training and running the Phoenix scoring model. Where code is meant to be built and run, the relevant manifests are in the repo, e.g. <a href="#phoenix/phoenix-recommendation-system"><code>phoenix/</code></a> ships a Cargo workspace, a <code>pyproject.toml</code>, a <a href="#phoenix-quickstart/quickstart">quickstart</a> and synthetic data generation, so a small model can be trained and served end-to-end. Elsewhere, code may not necessarily include build- or deployment-related files or generally self-explanatory infrastructure imports (e.g. <code>xai_service_runner</code> or <code>xai_kafka</code>). If there's anything not here that you believe would help your understanding of the algorithm, please let us know.</p>
+<hr />
+</section>
+<section data-id="main/under-the-hood-label-transparency-tool"><h2 id="at:main/under-the-hood-label-transparency-tool">Under the Hood Label Transparency Tool</h2>
+<p>We're piloting a new transparency tool that lets people see aggregate statistics about the visibility-impacting labels on their account and posts. Paired with the code in this repository, we believe this gives people valuable insight into the visibility of their posts.</p>
+<p>The tool is <a href="https://x.com/i/jf/under_the_hood" target="_blank" rel="noopener">available here</a> — we'll be shaping it based on your feedback and expanding availability over time. The jobs and serving code that build the report are in <a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/under-the-hood" target="_blank" rel="noopener"><code>under-the-hood/</code></a>. The page that renders it is in <a href="https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/under-the-hood/jetfuel" target="_blank" rel="noopener"><code>under-the-hood/jetfuel/</code></a>.</p>
+<hr />
+</section>
+<section data-id="main/key-design-decisions"><h2 id="at:main/key-design-decisions">Key Design Decisions</h2>
+</section>
+<section data-id="main/1-multi-action-prediction"><h3 id="at:main/1-multi-action-prediction">1. Multi-Action Prediction</h3>
+<p>Rather than predicting a single &quot;relevance&quot; score, the model predicts probabilities for many actions. Combining them into one number is a separate, explicit step.</p>
+</section>
+<section data-id="main/2-candidate-isolation-in-ranking"><h3 id="at:main/2-candidate-isolation-in-ranking">2. Candidate Isolation in Ranking</h3>
+<p>During transformer inference, candidates cannot attend to each other—only to the viewer context. This ensures the score for a post doesn't depend on which other posts are in the batch, making scores consistent and cacheable.</p>
+</section>
+<section data-id="main/3-hash-based-embeddings"><h3 id="at:main/3-hash-based-embeddings">3. Hash-Based Embeddings</h3>
+<p>Both retrieval and ranking use multiple hash functions for embedding lookup, so there is no vocabulary to maintain and a new post is representable immediately.</p>
+</section>
+<section data-id="main/4-ranking-and-visibility-are-separate"><h3 id="at:main/4-ranking-and-visibility-are-separate">4. Ranking and Visibility Are Separate</h3>
+<p>Ranking decides the order. Visibility filtering decides whether a post can be shown at all. Different services, different inputs, different rules.</p>
+</section>
+<section data-id="main/5-composable-pipeline-architecture"><h3 id="at:main/5-composable-pipeline-architecture">5. Composable Pipeline Architecture</h3>
+<p>The <code>candidate-pipeline</code> crate provides a flexible framework for building recommendation pipelines with:</p>
+<ul>
+<li>Separation of pipeline execution and monitoring from business logic</li>
+<li>Parallel execution of independent stages and graceful error handling</li>
+<li>Easy addition of new sources, hydrations, filters, and scorers</li>
+</ul>
+<hr />
+</section>
+<section data-id="main/license"><h2 id="at:main/license">License</h2>
+<p>Licensed under the Apache License 2.0. See <a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/LICENSE" target="_blank" rel="noopener">LICENSE</a>.</p>
+</section>
+</template>
+<template id="p1"><section data-id="phoenix/phoenix-recommendation-system"><h1 id="at:phoenix/phoenix-recommendation-system">Phoenix: Recommendation System</h1>
+<p>This repository contains the JAX code for the Phoenix recommendation system,
+which powers content ranking and retrieval. Phoenix uses transformer-based
+architectures for both <strong>retrieval</strong> (finding relevant candidates from
+millions of items) and <strong>ranking</strong> (ordering a smaller set of candidates by
+predicted engagement).</p>
+<blockquote>
+<p><strong>Note:</strong> Earlier releases shipped a sample transformer ported from the
+<a href="https://github.com/xai-org/grok-1" target="_blank" rel="noopener">Grok-1 open source release</a>. This
+release ships the <strong>production implementation itself</strong>: the real model
+code, the real training step, and the real Rust serving engine, exported
+from the internal tree. What is <em>not</em> shipped is xAI-specific
+infrastructure (production data feeds, cluster orchestration, internal
+telemetry) — every such seam is replaced by a documented local equivalent,
+and synthetic data generators are included so the whole system runs end to
+end with nothing external. One training-recipe substitution is disclosed in
+<a href="#phoenix-training/training-the-phoenix-recsys-model">TRAINING.md</a>: for configs on the legacy dense-optimizer
+slot, the export ships standard AdamW rather than production's tuned
+internal variant. The flagship ranking configs and the nano twin train
+the production Muon recipe, which ships in full.</p>
+</blockquote>
+</section>
+<section data-id="phoenix/table-of-contents"><h2 id="at:phoenix/table-of-contents">Table of Contents</h2>
+<ul>
+<li><a href="#phoenix/overview">Overview</a></li>
+<li><a href="#phoenix/architecture">Architecture</a>
+<ul>
+<li><a href="#phoenix/two-stage-recommendation-pipeline">Two-Stage Recommendation Pipeline</a></li>
+<li><a href="#phoenix/retrieval-two-tower-model">Retrieval: Two-Tower Model</a></li>
+<li><a href="#phoenix/ranking-transformer-with-candidate-isolation">Ranking: Transformer with Candidate Isolation</a></li>
+</ul>
+</li>
+<li><a href="#phoenix/key-design-decisions">Key Design Decisions</a></li>
+<li><a href="#phoenix/running-the-code">Running the Code</a></li>
+<li><a href="#phoenix/model-architecture-configs">Model Architecture Configs</a></li>
+<li><a href="#phoenix/license">License</a></li>
+</ul>
+<hr />
+</section>
+<section data-id="phoenix/overview"><h2 id="at:phoenix/overview">Overview</h2>
+<p>Phoenix is a recommendation system that predicts user engagement (likes,
+reposts, replies, etc.) for content. It operates in two stages:</p>
+<ol>
+<li><strong>Retrieval</strong>: Efficiently narrow down millions of candidates to hundreds,
+scoring a user embedding against a precomputed candidate index</li>
+<li><strong>Ranking</strong>: Score and order the retrieved candidates using a more
+expressive transformer model</li>
+</ol>
+</section>
+<section data-id="phoenix/about-this-release"><h3 id="at:phoenix/about-this-release">About This Release</h3>
+<ul>
+<li><strong>The production stack, not a sample</strong>: the shipped tree (<code>xrex/</code> plus
+the vendored <code>crates/</code> engine workspace) is the code that trains and
+serves Phoenix in production — model definitions, trainer, checkpointing,
+and the Rust gRPC serving engine (built locally via
+<code>uv sync --extra engine</code>).</li>
+<li><strong>Nano configs for one GPU</strong>: alongside the production configs, both models
+ship single-GPU <code>nano</code> presets (<code>home_direct_packed_nano</code> for ranking,
+<code>xrecsys_two_tower_nano</code> for retrieval) that keep the production losses
+and feature handling, shrunk in width/depth/table sizes so training runs
+in minutes. The ranking nano is geometry-identical to prod; the retrieval
+nano additionally trains unpacked with dense attention, a 1022-step
+history, and no user-features token (see the comparison table below).</li>
+<li><strong>Synthetic data generators replace artifact downloads</strong>: there is no
+checkpoint or corpus bundle to fetch. <code>reference/world_snapshots.py</code> and
+<code>reference/dump_gen.py</code> generate a deterministic synthetic world — training
+dumps, semantic-ID snapshots, a multimodal-embedding snapshot, and the
+retrieval candidate corpus — and <code>reference/train_synth.py</code> trains either
+model on it. Trained this way, the checkpoints serve real gRPC traffic
+through the same engine production uses.</li>
+</ul>
+<hr />
+</section>
+<section data-id="phoenix/architecture"><h2 id="at:phoenix/architecture">Architecture</h2>
+</section>
+<section data-id="phoenix/two-stage-recommendation-pipeline"><h3 id="at:phoenix/two-stage-recommendation-pipeline">Two-Stage Recommendation Pipeline</h3>
+<div class="dia"><svg viewBox="0 0 760 200" role="group" aria-label="Two-stage recommendation pipeline"><title>Two-stage recommendation pipeline</title><desc>A user request goes through retrieval, then ranking, then becomes the feed.</desc><rect class="band" x="2.0" y="2.0" width="756.0" height="196.0" rx="12"/><text class="" x="380.0" y="32.3" font-size="16" text-anchor="middle"><tspan font-weight="600">Recommendation pipeline</tspan> </text><rect class="end" x="22.0" y="82.0" width="108.0" height="64.0" rx="8"/><text class="" x="76.0" y="108.3" font-size="15" text-anchor="middle"><tspan font-weight="600">User</tspan> </text><text class="" x="76.0" y="129.3" font-size="15" text-anchor="middle"><tspan font-weight="600">Request</tspan> </text><rect class="bx" x="174.0" y="56.0" width="202.0" height="118.0" rx="8"/><text class="mut" x="275.0" y="79.8" font-size="13.5" text-anchor="middle"><tspan>Stage 1:</tspan> </text><text class="" x="275.0" y="102.3" font-size="17" text-anchor="middle"><tspan font-weight="600">Retrieval</tspan> </text><text class="" x="275.0" y="124.3" font-size="14" text-anchor="middle"><tspan>(Two-Tower)</tspan> </text><rect class="chip" x="202.0" y="137.0" width="146.0" height="26.0" rx="6"/><text class="" x="275.0" y="154.3" font-size="13.5" text-anchor="middle"><tspan font-weight="600">Millions → 1000s</tspan> </text><rect class="bx" x="420.0" y="56.0" width="202.0" height="118.0" rx="8"/><text class="mut" x="521.0" y="79.8" font-size="13.5" text-anchor="middle"><tspan>Stage 2:</tspan> </text><text class="" x="521.0" y="102.3" font-size="17" text-anchor="middle"><tspan font-weight="600">Ranking</tspan> </text><text class="" x="521.0" y="124.3" font-size="14" text-anchor="middle"><tspan>(Transformer)</tspan> </text><rect class="chip" x="448.0" y="137.0" width="146.0" height="26.0" rx="6"/><text class="" x="521.0" y="154.3" font-size="13.5" text-anchor="middle"><tspan font-weight="600">1000s → Ranked</tspan> </text><rect class="end" x="666.0" y="88.0" width="74.0" height="52.0" rx="8"/><text class="" x="703.0" y="119.3" font-size="15" text-anchor="middle"><tspan font-weight="600">Feed</tspan> </text><line class="ar" x1="134.0" y1="114.0" x2="169.0" y2="114.0"/><path class="ar" d="M162.0 109.0L169.0 114.0L162.0 119.0"/><line class="ar" x1="380.0" y1="114.0" x2="415.0" y2="114.0"/><path class="ar" d="M408.0 109.0L415.0 114.0L408.0 119.0"/><line class="ar" x1="626.0" y1="114.0" x2="661.0" y2="114.0"/><path class="ar" d="M654.0 109.0L661.0 114.0L654.0 119.0"/></svg></div>
+<hr />
+</section>
+<section data-id="phoenix/retrieval-two-tower-model"><h3 id="at:phoenix/retrieval-two-tower-model">Retrieval: Two-Tower Model</h3>
+<p>The retrieval stage uses a <strong>two-tower architecture</strong> that enables efficient
+similarity search at scale.</p>
+</section>
+<section data-id="phoenix/how-retrieval-works"><h4 id="at:phoenix/how-retrieval-works">How Retrieval Works</h4>
+<ol>
+<li><strong>User Tower</strong>: Encodes the user's engagement history through a
+transformer to produce a normalized user embedding <code>[B, D]</code>. The sequence
+is the user's history plus a single user-features token (coarse profile
+features — country, language, and more on the combined config) —
+production retrieval carries <strong>no learned per-user ID embedding</strong>
+(<code>use_user_embedding=False</code>); beyond those profile features, the user is
+represented by what they interacted with. (The nano preset drops the
+user-features token and is literally history-only.)</li>
+<li><strong>Candidate Tower</strong>: Computes normalized embeddings for all items in the
+corpus <code>[N, D]</code>. Since the semantic-ID migration, candidates are
+represented by their <strong>semantic IDs</strong> — residual-quantized codes (6 levels
+× 256 codes) derived from each post's multimodal embedding — plus hashed
+author IDs, rather than by hashed post IDs alone. Same-topic posts share
+SID prefixes, which gives the tower compositional generalization to unseen
+posts.</li>
+<li><strong>Index in the checkpoint</strong>: at every checkpoint save, the trainer runs
+the candidate tower over the configured corpus and stores the resulting
+index (<code>post_embeddings</code>) <strong>inside the checkpoint</strong>. Serving loads it from
+there — nothing embeds a corpus at boot time.</li>
+<li><strong>Similarity Search</strong>: the serving engine retrieves top-K candidates by
+dot product between the user embedding and the index.</li>
+</ol>
+<p>At serving time the retrieval server hydrates history SIDs through a
+semantic-ID lookup service; the launchpad ships a parquet-backed
+implementation of the same contract (<code>reference/sid_index_server.py</code>).</p>
+<hr />
+</section>
+<section data-id="phoenix/ranking-transformer-with-candidate-isolation"><h3 id="at:phoenix/ranking-transformer-with-candidate-isolation">Ranking: Transformer with Candidate Isolation</h3>
+<p>The ranking model uses a transformer architecture where <strong>candidates cannot
+attend to each other</strong> during inference. This is a critical design choice
+that ensures the score for a candidate doesn't depend on which other
+candidates are in the batch.</p>
+</section>
+<section data-id="phoenix/ranking-model-architecture"><h4 id="at:phoenix/ranking-model-architecture">Ranking Model Architecture</h4>
+<div class="dia"><svg viewBox="0 0 760 596" role="group" aria-label="Phoenix ranking model"><title>Phoenix ranking model</title><desc>Three inputs at the bottom feed the transformer; its candidate outputs become the logits at the top.</desc><rect class="band" x="2.0" y="2.0" width="756.0" height="592.0" rx="12"/><text class="" x="380.0" y="32.3" font-size="16" text-anchor="middle"><tspan font-weight="600">Phoenix ranking model</tspan> </text><rect class="end" x="170.0" y="50.0" width="420.0" height="62.0" rx="8"/><text class="" x="380.0" y="76.3" font-size="16" text-anchor="middle"><tspan font-weight="600">Output logits</tspan> </text><text class="" x="380.0" y="98.3" font-size="14" text-anchor="middle"><tspan>[B, num_candidates, num_actions] + dwell regression</tspan> </text><line class="ar" x1="380.0" y1="174.0" x2="380.0" y2="117.0"/><path class="ar" d="M385.0 124.0L380.0 117.0L375.0 124.0"/><text class="mut" x="394.0" y="139.3" font-size="14" text-anchor="start"><tspan>Unembedding</tspan> </text><text class="mut" x="394.0" y="158.3" font-size="14" text-anchor="start"><tspan>Projection</tspan> </text><rect class="bx" x="230.0" y="178.0" width="300.0" height="64.0" rx="8"/><text class="" x="380.0" y="204.3" font-size="15" text-anchor="middle"><tspan font-weight="600">Extract Candidate Outputs</tspan> </text><text class="" x="380.0" y="225.3" font-size="14" text-anchor="middle"><tspan>(positions after history)</tspan> </text><line class="ar" x1="380.0" y1="280.0" x2="380.0" y2="247.0"/><path class="ar" d="M385.0 254.0L380.0 247.0L375.0 254.0"/><rect class="bx" x="210.0" y="284.0" width="340.0" height="104.0" rx="8"/><text class="" x="380.0" y="312.3" font-size="17" text-anchor="middle"><tspan font-weight="600">Transformer</tspan> </text><text class="" x="380.0" y="334.3" font-size="14" text-anchor="middle"><tspan>(with special masking)</tspan> </text><rect class="t-no" x="230.0" y="347.0" width="300.0" height="28.0" rx="6"/><text class="" x="380.0" y="365.3" font-size="13.5" text-anchor="middle"><tspan font-weight="600">Candidates CANNOT attend to each other</tspan> </text><line class="ar" x1="132.0" y1="446.0" x2="132.0" y2="424.0"/><rect class="bx" x="22.0" y="450.0" width="220.0" height="124.0" rx="8"/><text class="" x="132.0" y="478.3" font-size="15" text-anchor="middle"><tspan font-weight="600">User Tokens</tspan> </text><text class="mut" x="132.0" y="501.3" font-size="14" text-anchor="middle"><tspan>[B, 2]</tspan> </text><text class="" x="132.0" y="536.3" font-size="14" text-anchor="middle"><tspan>Hashes + Profile Features</tspan> </text><line class="ar" x1="380.0" y1="446.0" x2="380.0" y2="393.0"/><path class="ar" d="M385.0 400.0L380.0 393.0L375.0 400.0"/><rect class="bx" x="270.0" y="450.0" width="220.0" height="124.0" rx="8"/><text class="" x="380.0" y="478.3" font-size="15" text-anchor="middle"><tspan font-weight="600">History Embeddings</tspan> </text><text class="mut" x="380.0" y="501.3" font-size="14" text-anchor="middle"><tspan>[B, S, D]</tspan> </text><text class="" x="380.0" y="536.3" font-size="14" text-anchor="middle"><tspan>Posts + Authors + Actions +</tspan> </text><text class="" x="380.0" y="556.2" font-size="14" text-anchor="middle"><tspan>SIDs + Context</tspan> </text><line class="ar" x1="628.0" y1="446.0" x2="628.0" y2="424.0"/><rect class="bx" x="518.0" y="450.0" width="220.0" height="124.0" rx="8"/><text class="" x="628.0" y="478.3" font-size="15" text-anchor="middle"><tspan font-weight="600">Candidates Embeddings</tspan> </text><text class="mut" x="628.0" y="501.3" font-size="14" text-anchor="middle"><tspan>[B, C, D]</tspan> </text><text class="" x="628.0" y="536.3" font-size="14" text-anchor="middle"><tspan>Posts + Authors + SIDs +</tspan> </text><text class="" x="628.0" y="556.2" font-size="14" text-anchor="middle"><tspan>Context</tspan> </text><line class="ar" x1="132.0" y1="424.0" x2="628.0" y2="424.0"/></svg></div>
+<p>Since the earlier sample release, the input side has grown a <strong>feature-prep
+stage</strong>: besides hashed post/author IDs (and, on history positions, action
+embeddings), history and candidate positions carry semantic-ID embeddings
+and context features (timezone, local hour-of-day, product surface, post
+age); history positions additionally carry dwell time, and a user-prefix
+token carries profile features (country, language, location, gender, age
+bracket, installed apps). Production training also packs multiple variable-length sessions per
+row (<strong>sequence packing</strong>) and trains with a variable-length attention
+kernel; both are training-throughput mechanisms — the serving-time contract
+is unchanged.</p>
+</section>
+<section data-id="phoenix/attention-mask-candidate-isolation"><h4 id="at:phoenix/attention-mask-candidate-isolation">Attention Mask: Candidate Isolation</h4>
+<p>A key detail is the <strong>attention mask</strong> that prevents candidates from
+attending to each other while still allowing them to attend to the user and
+history:</p>
+<div class="dia"><svg viewBox="0 0 760 664" role="group" aria-label="Attention mask visualization"><title>Attention mask visualization</title><desc>User and history rows can attend to user and history only. Each candidate row can also attend to itself, but to no other candidate.</desc><text class="" x="380.0" y="20.3" font-size="16" text-anchor="middle"><tspan font-weight="600">Attention mask visualization</tspan> </text><text class="mut" x="132.0" y="52.3" font-size="14" text-anchor="start"><tspan font-weight="600">Keys (what we attend TO)</tspan> </text><line class="ar" x1="314.0" y1="49.0" x2="722.0" y2="49.0"/><path class="ar" d="M715.0 44.0L722.0 49.0L715.0 54.0"/><text class="" x="151.0" y="92.3" font-size="14" text-anchor="middle"><tspan font-weight="600">User</tspan> </text><text class="" x="313.0" y="92.3" font-size="14" text-anchor="middle"><tspan font-weight="600">History (S positions)</tspan> </text><text class="" x="589.0" y="92.3" font-size="14" text-anchor="middle"><tspan font-weight="600">Candidates (C positions)</tspan> </text><text class="" x="120.0" y="131.3" font-size="14" text-anchor="end"><tspan font-weight="600">U</tspan> </text><rect class="yes" x="133.0" y="113.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="151.0" y="132.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="181.0" y="113.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="199.0" y="132.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="219.0" y="113.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="237.0" y="132.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="257.0" y="113.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="275.0" y="132.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="295.0" y="113.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="313.0" y="132.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="333.0" y="113.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="351.0" y="132.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="371.0" y="113.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="389.0" y="132.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="409.0" y="113.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="427.0" y="132.0" font-size="14" text-anchor="middle">✓ </text><rect class="nope" x="457.0" y="113.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="475.0" y="132.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="495.0" y="113.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="513.0" y="132.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="533.0" y="113.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="551.0" y="132.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="571.0" y="113.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="589.0" y="132.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="609.0" y="113.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="627.0" y="132.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="647.0" y="113.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="665.0" y="132.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="685.0" y="113.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="703.0" y="132.0" font-size="14" text-anchor="middle">✗ </text><text class="" x="120.0" y="216.3" font-size="14" text-anchor="end"><tspan font-weight="600">Hist</tspan> </text><rect class="yes" x="133.0" y="153.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="151.0" y="172.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="181.0" y="153.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="199.0" y="172.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="219.0" y="153.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="237.0" y="172.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="257.0" y="153.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="275.0" y="172.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="295.0" y="153.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="313.0" y="172.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="333.0" y="153.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="351.0" y="172.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="371.0" y="153.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="389.0" y="172.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="409.0" y="153.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="427.0" y="172.0" font-size="14" text-anchor="middle">✓ </text><rect class="nope" x="457.0" y="153.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="475.0" y="172.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="495.0" y="153.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="513.0" y="172.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="533.0" y="153.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="551.0" y="172.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="571.0" y="153.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="589.0" y="172.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="609.0" y="153.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="627.0" y="172.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="647.0" y="153.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="665.0" y="172.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="685.0" y="153.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="703.0" y="172.0" font-size="14" text-anchor="middle">✗ </text><rect class="yes" x="133.0" y="183.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="151.0" y="202.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="181.0" y="183.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="199.0" y="202.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="219.0" y="183.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="237.0" y="202.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="257.0" y="183.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="275.0" y="202.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="295.0" y="183.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="313.0" y="202.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="333.0" y="183.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="351.0" y="202.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="371.0" y="183.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="389.0" y="202.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="409.0" y="183.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="427.0" y="202.0" font-size="14" text-anchor="middle">✓ </text><rect class="nope" x="457.0" y="183.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="475.0" y="202.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="495.0" y="183.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="513.0" y="202.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="533.0" y="183.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="551.0" y="202.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="571.0" y="183.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="589.0" y="202.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="609.0" y="183.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="627.0" y="202.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="647.0" y="183.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="665.0" y="202.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="685.0" y="183.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="703.0" y="202.0" font-size="14" text-anchor="middle">✗ </text><rect class="yes" x="133.0" y="213.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="151.0" y="232.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="181.0" y="213.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="199.0" y="232.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="219.0" y="213.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="237.0" y="232.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="257.0" y="213.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="275.0" y="232.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="295.0" y="213.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="313.0" y="232.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="333.0" y="213.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="351.0" y="232.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="371.0" y="213.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="389.0" y="232.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="409.0" y="213.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="427.0" y="232.0" font-size="14" text-anchor="middle">✓ </text><rect class="nope" x="457.0" y="213.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="475.0" y="232.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="495.0" y="213.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="513.0" y="232.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="533.0" y="213.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="551.0" y="232.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="571.0" y="213.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="589.0" y="232.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="609.0" y="213.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="627.0" y="232.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="647.0" y="213.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="665.0" y="232.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="685.0" y="213.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="703.0" y="232.0" font-size="14" text-anchor="middle">✗ </text><rect class="yes" x="133.0" y="243.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="151.0" y="262.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="181.0" y="243.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="199.0" y="262.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="219.0" y="243.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="237.0" y="262.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="257.0" y="243.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="275.0" y="262.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="295.0" y="243.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="313.0" y="262.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="333.0" y="243.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="351.0" y="262.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="371.0" y="243.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="389.0" y="262.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="409.0" y="243.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="427.0" y="262.0" font-size="14" text-anchor="middle">✓ </text><rect class="nope" x="457.0" y="243.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="475.0" y="262.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="495.0" y="243.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="513.0" y="262.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="533.0" y="243.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="551.0" y="262.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="571.0" y="243.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="589.0" y="262.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="609.0" y="243.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="627.0" y="262.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="647.0" y="243.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="665.0" y="262.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="685.0" y="243.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="703.0" y="262.0" font-size="14" text-anchor="middle">✗ </text><text class="mut" x="589.0" y="292.8" font-size="13.5" text-anchor="middle"><tspan>Diagonal only (self-attend)</tspan> </text><text class="" x="120.0" y="411.3" font-size="14" text-anchor="end"><tspan font-weight="600">Cands</tspan> </text><rect class="yes" x="133.0" y="303.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="151.0" y="322.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="181.0" y="303.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="199.0" y="322.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="219.0" y="303.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="237.0" y="322.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="257.0" y="303.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="275.0" y="322.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="295.0" y="303.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="313.0" y="322.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="333.0" y="303.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="351.0" y="322.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="371.0" y="303.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="389.0" y="322.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="409.0" y="303.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="427.0" y="322.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="457.0" y="303.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="475.0" y="322.0" font-size="14" text-anchor="middle">✓ </text><rect class="nope" x="495.0" y="303.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="513.0" y="322.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="533.0" y="303.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="551.0" y="322.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="571.0" y="303.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="589.0" y="322.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="609.0" y="303.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="627.0" y="322.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="647.0" y="303.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="665.0" y="322.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="685.0" y="303.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="703.0" y="322.0" font-size="14" text-anchor="middle">✗ </text><rect class="yes" x="133.0" y="333.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="151.0" y="352.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="181.0" y="333.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="199.0" y="352.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="219.0" y="333.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="237.0" y="352.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="257.0" y="333.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="275.0" y="352.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="295.0" y="333.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="313.0" y="352.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="333.0" y="333.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="351.0" y="352.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="371.0" y="333.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="389.0" y="352.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="409.0" y="333.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="427.0" y="352.0" font-size="14" text-anchor="middle">✓ </text><rect class="nope" x="457.0" y="333.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="475.0" y="352.0" font-size="14" text-anchor="middle">✗ </text><rect class="yes" x="495.0" y="333.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="513.0" y="352.0" font-size="14" text-anchor="middle">✓ </text><rect class="nope" x="533.0" y="333.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="551.0" y="352.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="571.0" y="333.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="589.0" y="352.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="609.0" y="333.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="627.0" y="352.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="647.0" y="333.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="665.0" y="352.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="685.0" y="333.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="703.0" y="352.0" font-size="14" text-anchor="middle">✗ </text><rect class="yes" x="133.0" y="363.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="151.0" y="382.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="181.0" y="363.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="199.0" y="382.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="219.0" y="363.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="237.0" y="382.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="257.0" y="363.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="275.0" y="382.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="295.0" y="363.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="313.0" y="382.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="333.0" y="363.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="351.0" y="382.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="371.0" y="363.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="389.0" y="382.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="409.0" y="363.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="427.0" y="382.0" font-size="14" text-anchor="middle">✓ </text><rect class="nope" x="457.0" y="363.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="475.0" y="382.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="495.0" y="363.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="513.0" y="382.0" font-size="14" text-anchor="middle">✗ </text><rect class="yes" x="533.0" y="363.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="551.0" y="382.0" font-size="14" text-anchor="middle">✓ </text><rect class="nope" x="571.0" y="363.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="589.0" y="382.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="609.0" y="363.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="627.0" y="382.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="647.0" y="363.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="665.0" y="382.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="685.0" y="363.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="703.0" y="382.0" font-size="14" text-anchor="middle">✗ </text><rect class="yes" x="133.0" y="393.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="151.0" y="412.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="181.0" y="393.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="199.0" y="412.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="219.0" y="393.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="237.0" y="412.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="257.0" y="393.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="275.0" y="412.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="295.0" y="393.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="313.0" y="412.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="333.0" y="393.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="351.0" y="412.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="371.0" y="393.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="389.0" y="412.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="409.0" y="393.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="427.0" y="412.0" font-size="14" text-anchor="middle">✓ </text><rect class="nope" x="457.0" y="393.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="475.0" y="412.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="495.0" y="393.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="513.0" y="412.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="533.0" y="393.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="551.0" y="412.0" font-size="14" text-anchor="middle">✗ </text><rect class="yes" x="571.0" y="393.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="589.0" y="412.0" font-size="14" text-anchor="middle">✓ </text><rect class="nope" x="609.0" y="393.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="627.0" y="412.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="647.0" y="393.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="665.0" y="412.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="685.0" y="393.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="703.0" y="412.0" font-size="14" text-anchor="middle">✗ </text><rect class="yes" x="133.0" y="423.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="151.0" y="442.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="181.0" y="423.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="199.0" y="442.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="219.0" y="423.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="237.0" y="442.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="257.0" y="423.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="275.0" y="442.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="295.0" y="423.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="313.0" y="442.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="333.0" y="423.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="351.0" y="442.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="371.0" y="423.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="389.0" y="442.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="409.0" y="423.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="427.0" y="442.0" font-size="14" text-anchor="middle">✓ </text><rect class="nope" x="457.0" y="423.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="475.0" y="442.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="495.0" y="423.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="513.0" y="442.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="533.0" y="423.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="551.0" y="442.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="571.0" y="423.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="589.0" y="442.0" font-size="14" text-anchor="middle">✗ </text><rect class="yes" x="609.0" y="423.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="627.0" y="442.0" font-size="14" text-anchor="middle">✓ </text><rect class="nope" x="647.0" y="423.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="665.0" y="442.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="685.0" y="423.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="703.0" y="442.0" font-size="14" text-anchor="middle">✗ </text><rect class="yes" x="133.0" y="453.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="151.0" y="472.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="181.0" y="453.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="199.0" y="472.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="219.0" y="453.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="237.0" y="472.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="257.0" y="453.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="275.0" y="472.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="295.0" y="453.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="313.0" y="472.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="333.0" y="453.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="351.0" y="472.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="371.0" y="453.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="389.0" y="472.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="409.0" y="453.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="427.0" y="472.0" font-size="14" text-anchor="middle">✓ </text><rect class="nope" x="457.0" y="453.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="475.0" y="472.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="495.0" y="453.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="513.0" y="472.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="533.0" y="453.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="551.0" y="472.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="571.0" y="453.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="589.0" y="472.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="609.0" y="453.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="627.0" y="472.0" font-size="14" text-anchor="middle">✗ </text><rect class="yes" x="647.0" y="453.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="665.0" y="472.0" font-size="14" text-anchor="middle">✓ </text><rect class="nope" x="685.0" y="453.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="703.0" y="472.0" font-size="14" text-anchor="middle">✗ </text><rect class="yes" x="133.0" y="483.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="151.0" y="502.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="181.0" y="483.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="199.0" y="502.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="219.0" y="483.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="237.0" y="502.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="257.0" y="483.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="275.0" y="502.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="295.0" y="483.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="313.0" y="502.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="333.0" y="483.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="351.0" y="502.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="371.0" y="483.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="389.0" y="502.0" font-size="14" text-anchor="middle">✓ </text><rect class="yes" x="409.0" y="483.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="427.0" y="502.0" font-size="14" text-anchor="middle">✓ </text><rect class="nope" x="457.0" y="483.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="475.0" y="502.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="495.0" y="483.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="513.0" y="502.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="533.0" y="483.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="551.0" y="502.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="571.0" y="483.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="589.0" y="502.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="609.0" y="483.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="627.0" y="502.0" font-size="14" text-anchor="middle">✗ </text><rect class="nope" x="647.0" y="483.0" width="36.0" height="28.0" rx="4"/><text class="tn" x="665.0" y="502.0" font-size="14" text-anchor="middle">✗ </text><rect class="yes" x="685.0" y="483.0" width="36.0" height="28.0" rx="4"/><text class="ty" x="703.0" y="502.0" font-size="14" text-anchor="middle">✓ </text><line class="ar" x1="34.0" y1="202.0" x2="34.0" y2="508.0"/><path class="ar" d="M29.0 501.0L34.0 508.0L39.0 501.0"/><text class="mut" x="6.0" y="188.3" font-size="14" text-anchor="start"><tspan font-weight="600">Queries</tspan> </text><rect class="yes" x="132.0" y="530.0" width="24.0" height="22.0" rx="4"/><text class="ty" x="144" y="546" font-size="14" text-anchor="middle">✓ </text><text class="" x="164.0" y="545.3" font-size="14" text-anchor="start"><tspan>= Can attend (1)</tspan> </text><rect class="nope" x="332.0" y="530.0" width="24.0" height="22.0" rx="4"/><text class="tn" x="344" y="546" font-size="14" text-anchor="middle">✗ </text><text class="" x="364.0" y="545.3" font-size="14" text-anchor="start"><tspan>= Cannot attend (0)</tspan> </text><text class="" x="132.0" y="582.3" font-size="14" text-anchor="start"><tspan font-weight="600">Legend:</tspan> </text><text class="" x="132.0" y="604.2" font-size="14" text-anchor="start"><tspan font-weight="600">User + History:</tspan> </text><text class="" x="338.0" y="604.2" font-size="14" text-anchor="start"><tspan>Full bidirectional attention among themselves</tspan> </text><text class="" x="132.0" y="629.0" font-size="14" text-anchor="start"><tspan font-weight="600">Candidates → User/History:</tspan> </text><text class="" x="338.0" y="629.0" font-size="14" text-anchor="start"><tspan>Candidates CAN attend to user and history</tspan> </text><text class="" x="132.0" y="653.9" font-size="14" text-anchor="start"><tspan font-weight="600">Candidates → Candidates:</tspan> </text><text class="" x="338.0" y="653.9" font-size="14" text-anchor="start"><tspan>Candidates CANNOT attend to each other (only self)</tspan> </text></svg></div>
+<hr />
+</section>
+<section data-id="phoenix/key-design-decisions"><h2 id="at:phoenix/key-design-decisions">Key Design Decisions</h2>
+</section>
+<section data-id="phoenix/1-hash-based-embeddings-plus-semantic-ids"><h3 id="at:phoenix/1-hash-based-embeddings-plus-semantic-ids">1. Hash-Based Embeddings, Plus Semantic IDs</h3>
+<p>Both models use multiple hash functions per entity for embedding lookup —
+no dictionary service, deterministic, and collision-tolerant by combining
+multiple independent hash lookups per entity. Since the semantic-ID
+migration, posts additionally carry <strong>semantic IDs</strong>: residual-quantized
+codes over the post's multimodal embedding, giving the models content-aware
+generalization that pure ID hashing cannot.</p>
+</section>
+<section data-id="phoenix/2-shared-architecture"><h3 id="at:phoenix/2-shared-architecture">2. Shared Architecture</h3>
+<p>The retrieval user tower uses the same transformer trunk and input
+machinery as the ranking model (the combined retrieval config additionally
+shares ranking's project-then-sum feature-prep stage; the flagship and nano
+retrieval configs use the candidate tower's <code>enable_linear_proj</code> combine —
+a small concat-then-MLP — instead); the two models differ in their heads,
+not their trunk.</p>
+</section>
+<section data-id="phoenix/3-multi-action-prediction"><h3 id="at:phoenix/3-multi-action-prediction">3. Multi-Action Prediction</h3>
+<p>The ranking model predicts many engagement types simultaneously — one logit
+per action in a shared taxonomy, trained as multi-label targets — plus
+regression heads for continuous signals (dwell time):</p>
+<div class="dia"><svg viewBox="0 0 760 102" role="group" aria-label="Multi-action output"><title>Multi-action output</title><desc>The output holds one prediction per action.</desc><text class="" x="380.0" y="19.3" font-size="15" text-anchor="middle"><tspan font-weight="600">Output:</tspan><tspan> [B, num_candidates, num_actions] (+ continuous-action heads)</tspan> </text><line class="ar" x1="380.0" y1="32.0" x2="380.0" y2="53.0"/><path class="ar" d="M375.0 46.0L380.0 53.0L385.0 46.0"/><rect class="bx" x="140.0" y="60.0" width="92.0" height="40.0" rx="8"/><text class="" x="186.0" y="84.3" font-size="15" text-anchor="middle"><tspan font-weight="600">Like</tspan> </text><rect class="bx" x="237.0" y="60.0" width="92.0" height="40.0" rx="8"/><text class="" x="283.0" y="84.3" font-size="15" text-anchor="middle"><tspan font-weight="600">Repost</tspan> </text><rect class="bx" x="334.0" y="60.0" width="92.0" height="40.0" rx="8"/><text class="" x="380.0" y="84.3" font-size="15" text-anchor="middle"><tspan font-weight="600">Reply</tspan> </text><rect class="bx" x="431.0" y="60.0" width="92.0" height="40.0" rx="8"/><text class="" x="477.0" y="84.3" font-size="15" text-anchor="middle"><tspan font-weight="600">Click</tspan> </text><rect class="bx" x="528.0" y="60.0" width="92.0" height="40.0" rx="8"/><text class="" x="574.0" y="84.3" font-size="15" text-anchor="middle"><tspan font-weight="600">...</tspan> </text></svg></div>
+<p>Retrieval trains the two towers contrastively (in-batch and sampled global
+negatives with log-Q correction) with favorites as the positive signal.</p>
+</section>
+<section data-id="phoenix/4-batch-invariant-serving"><h3 id="at:phoenix/4-batch-invariant-serving">4. Batch-Invariant Serving</h3>
+<p>Candidate isolation (ranking) and the checkpoint-baked index (retrieval)
+together make serving scores independent of batch composition: a
+candidate's score depends only on the user and that candidate.</p>
+<hr />
+</section>
+<section data-id="phoenix/running-the-code"><h2 id="at:phoenix/running-the-code">Running the Code</h2>
+<p>Everything below runs from this directory (the launchpad root) with no
+cluster, no Kafka, and no production data. The full validated walkthrough —
+including expected output and timings — is
+<a href="#phoenix-quickstart/quickstart"><code>QUICKSTART.md</code></a>; <a href="#phoenix-training/training-the-phoenix-recsys-model"><code>TRAINING.md</code></a> maps the
+training internals component by component.</p>
+</section>
+<section data-id="phoenix/installation"><h3 id="at:phoenix/installation">Installation</h3>
+<blockquote>
+<p><strong>Validated environment.</strong> This walkthrough is exercised end to end on the
+public <code>nvidia/cuda:13.2.0-base-ubuntu22.04</code> image (NVIDIA GB300, aarch64,
+driver 580) with nothing preinstalled beyond what this section adds. The
+code detects A100 / H100 / H200 / GB200 / GB300 (override with
+<code>MACHINE_TYPE=&lt;arch&gt;</code> if detection misreads your box), and the attention
+kernels ship Hopper- and Blackwell-tuned configurations — on other GPU
+families expect to adjust the serving <code>attn_impl</code> override and possibly
+kernel block sizes.</p>
+</blockquote>
+<p>Start with the system packages the engine build and runtime need — a C/C++
+toolchain, <code>cmake</code>, <code>pkg-config</code>, RDMA verbs headers, bindgen's <code>libclang</code>, and
+<code>libnuma</code> for NUMA-aware pinning (without it the runs log a harmless
+<code>numa_num_possible_nodes</code> warning) — on Debian/Ubuntu:</p>
+<pre class="wide"><code>apt<span class="w"> </span>update<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>build-essential<span class="w"> </span>ca-certificates<span class="w"> </span>cmake<span class="w"> </span>curl<span class="w"> </span>pkg-config<span class="w"> </span>unzip<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>libibverbs-dev<span class="w"> </span>libnl-3-dev<span class="w"> </span>libnl-route-3-dev<span class="w"> </span>libclang-dev<span class="w"> </span>libnuma-dev
+</code></pre>
+<p>Then install <a href="https://docs.astral.sh/uv/getting-started/installation/" target="_blank" rel="noopener">uv</a>, a
+Rust toolchain (<a href="https://rustup.rs" target="_blank" rel="noopener">https://rustup.rs</a>) and <code>protoc</code> &gt;= 3.15 (the protos use
+proto3 <code>optional</code>, which older <code>protoc</code> rejects — Ubuntu 22.04's
+<code>protobuf-compiler</code> is 3.12, too old). Install the official release binary
+once to a system path:</p>
+<pre class="wide"><code><span class="c1"># pick linux-x86_64 or linux-aarch_64 to match `uname -m`</span>
+curl<span class="w"> </span>-fsSL<span class="w"> </span>-o<span class="w"> </span>/tmp/protoc.zip<span class="w"> </span>https://github.com/protocolbuffers/protobuf/releases/download/v28.3/protoc-28.3-linux-aarch_64.zip
+unzip<span class="w"> </span>-o<span class="w"> </span>/tmp/protoc.zip<span class="w"> </span>-d<span class="w"> </span>/usr/local<span class="w"> </span><span class="s1">'bin/*'</span><span class="w"> </span><span class="s1">'include/*'</span>
+protoc<span class="w"> </span>--version<span class="w">   </span><span class="c1"># libprotoc 28.3</span>
+</code></pre>
+<p>On a fresh container image the <code>apt update</code> is load-bearing (a stale package
+index resolves <code>build-essential</code> against libc versions the archive no longer
+serves), and some CUDA base images additionally hold core libraries at the
+image's versions — if the install still reports unresolvable <code>gcc-12-base</code> /
+<code>libstdc++6</code> dependencies, unpin them first: <code>apt-mark showhold</code>, then
+<code>apt-mark unhold &lt;the listed packages&gt;</code>.</p>
+<blockquote>
+<p><strong>GPU driver vs. bundled compat layer.</strong> The engine and JAX use the host's
+NVIDIA driver. Some <code>nvidia/cuda</code> base images ship a <em>forward-compatibility</em>
+driver layer (<code>/usr/local/cuda-*/compat</code>, wired into <code>ldconfig</code>) built for a
+newer driver than the host runs; mixing the two segfaults inside the CUDA
+PTX JIT with no Python traceback. If <code>python -c &quot;import jax; print(jax.devices())&quot;</code> works but real model code dies with SIGSEGV in
+<code>libnvidia-ptxjitcompiler</code>, disable the compat layer (remove or rename the
+<code>/etc/ld.so.conf.d/*compat*.conf</code> entry and rerun <code>ldconfig</code>) so the host
+driver's own libraries resolve first.</p>
+</blockquote>
+<p>Then:</p>
+<pre class="wide"><code>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>engine
+<span class="nb">export</span><span class="w"> </span><span class="nv">PYTHONPATH</span><span class="o">=</span><span class="nv">$PWD</span>
+</code></pre>
+<p><code>--extra engine</code> builds the real Rust serving engine (~1 minute); training
+and serving both import it. (The engine links <code>libibverbs</code>, the production
+embedding transport; its <code>ibverbs-sys</code> build generates bindings against the
+system verbs headers, which is what pulls in <code>libnl</code> and <code>libclang</code>.)</p>
+</section>
+<section data-id="phoenix/generate-data-train-serve"><h3 id="at:phoenix/generate-data-train-serve">Generate data, train, serve</h3>
+<p>There are no artifacts to download — the synthetic world replaces them:</p>
+<pre class="wide"><code><span class="c1"># 1. Synthetic world: SID + multimodal + post-creation snapshots and the</span>
+<span class="c1">#    retrieval candidate corpus, then a training dump of user sessions.</span>
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>reference/world_snapshots.py<span class="w"> </span>--out<span class="w"> </span>./synth_index<span class="w"> </span>--seed<span class="w"> </span><span class="m">20260721</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">PHOENIX_INDEX_BASE</span><span class="o">=</span>./synth_index
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>reference/dump_gen.py<span class="w"> </span>--out<span class="w"> </span>./synth_dump<span class="w"> </span>--seed<span class="w"> </span><span class="m">20260721</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--num-rows<span class="w"> </span><span class="m">12288</span><span class="w"> </span>--partitions<span class="w"> </span><span class="m">4</span><span class="w"> </span>--rows-per-file<span class="w"> </span><span class="m">1024</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--sid<span class="w"> </span>./synth_index/sid_snapshot/post_sid_v5_256x6.parquet<span class="w"> </span>--self-check
+
+<span class="c1"># 2. Train the nano RANKING model, then the nano RETRIEVAL model, on the</span>
+<span class="c1">#    same dump (every retrieval checkpoint embeds the candidate corpus as</span>
+<span class="c1">#    its serving index).</span>
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>reference/train_synth.py<span class="w"> </span>--data<span class="w"> </span>./synth_dump<span class="w"> </span>--steps<span class="w"> </span><span class="m">6</span><span class="w"> </span>--out<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/checkpoints"</span>
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>reference/train_synth.py<span class="w"> </span>--config<span class="w"> </span>xrecsys_two_tower_nano_offline_kafka_dump<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--data<span class="w"> </span>./synth_dump<span class="w"> </span>--steps<span class="w"> </span><span class="m">6</span><span class="w"> </span>--out<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/checkpoints"</span>
+
+<span class="c1"># 3. Serve and drive the integrated retrieve → rank loop over real gRPC.</span>
+<span class="c1">#    retrieve_then_rank.py is only the CLIENT: the three servers (SID lookup,</span>
+<span class="c1">#    retrieval, ranking) must be up first — QUICKSTART.md §5 has the exact</span>
+<span class="c1">#    launch lines to start them, §4 the single-server variant. Run this after.</span>
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>reference/retrieve_then_rank.py<span class="w"> </span>--data<span class="w"> </span>./synth_dump<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--sessions<span class="w"> </span><span class="m">3</span><span class="w"> </span>--topk<span class="w"> </span><span class="m">16</span><span class="w"> </span>--retrieval-port<span class="w"> </span><span class="m">9990</span><span class="w"> </span>--ranking-port<span class="w"> </span><span class="m">9988</span>
+</code></pre>
+<p>The loop sends each synthetic user's real history to the retrieval server,
+takes the top-K posts from the checkpoint's index, and has the ranking
+server score exactly those posts for the same user action sequence — the
+same contract production composes, over the same two gRPC services.</p>
+<hr />
+</section>
+<section data-id="phoenix/model-architecture-configs"><h2 id="at:phoenix/model-architecture-configs">Model Architecture Configs</h2>
+<p>The production configs and their single-GPU nano twins, as shipped in
+<code>xrex/configs/</code> (<code>xrecsys.py</code> for ranking, <code>xrecsys_two_tower.py</code> for
+retrieval):</p>
+<div class="wide table"><table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Ranking (prod)</th>
+<th>Ranking (nano)</th>
+<th>Retrieval (prod)</th>
+<th>Retrieval (nano)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Embedding dimension</td>
+<td>2560</td>
+<td>512</td>
+<td>1024</td>
+<td>512</td>
+</tr>
+<tr>
+<td>Transformer layers</td>
+<td>8</td>
+<td>4</td>
+<td>8</td>
+<td>4</td>
+</tr>
+<tr>
+<td>Query / KV heads (GQA)</td>
+<td>20 / 4</td>
+<td>4 / 2</td>
+<td>16 / 4</td>
+<td>4 / 2</td>
+</tr>
+<tr>
+<td>Attention key size</td>
+<td>128</td>
+<td>128</td>
+<td>128</td>
+<td>128</td>
+</tr>
+<tr>
+<td>Embedding-table width</td>
+<td>1024</td>
+<td>128</td>
+<td>1024</td>
+<td>512</td>
+</tr>
+<tr>
+<td>FFN widening factor</td>
+<td>2</td>
+<td>2</td>
+<td>2</td>
+<td>2</td>
+</tr>
+<tr>
+<td>History sequence length</td>
+<td>1022</td>
+<td>1022</td>
+<td>1023</td>
+<td>1022</td>
+</tr>
+<tr>
+<td>Candidate sequence length</td>
+<td>64</td>
+<td>64</td>
+<td>64</td>
+<td>64</td>
+</tr>
+<tr>
+<td>Sequence packing</td>
+<td>yes (varlen attention)</td>
+<td>yes (varlen attention)</td>
+<td>yes (varlen attention)</td>
+<td>no (dense attention)</td>
+</tr>
+<tr>
+<td>User / Item / Author vocab</td>
+<td>100M / 100M / 30M</td>
+<td>100k / 100k / 30k</td>
+<td>— / 100M (hash) / 30M</td>
+<td>— / 100k (hash) / 30k</td>
+</tr>
+<tr>
+<td>IP-address vocab</td>
+<td>10M</td>
+<td>10k</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Hashes per entity</td>
+<td>2</td>
+<td>2</td>
+<td>2</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Semantic IDs</td>
+<td>6 × 256 (input feature)</td>
+<td>6 × 256 (input feature)</td>
+<td>6 × 256 (candidate identity)</td>
+<td>6 × 256 (candidate identity)</td>
+</tr>
+<tr>
+<td>Multimodal post embedding</td>
+<td>off (<code>home_direct_packed</code>)</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>SID cross-attention</td>
+<td>no</td>
+<td>no</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Discrete action taxonomy</td>
+<td>64</td>
+<td>64</td>
+<td>64 (positives: favorite)</td>
+<td>64 (positives: favorite)</td>
+</tr>
+<tr>
+<td>Continuous-action heads (dwell)</td>
+<td>8 slots</td>
+<td>8 slots</td>
+<td>— (dwell input on combined only)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Candidate index (<code>max_posts</code>)</td>
+<td>—</td>
+<td>—</td>
+<td>10.24M (28.67M combined)</td>
+<td>65,536</td>
+</tr>
+<tr>
+<td>Global negatives / example</td>
+<td>—</td>
+<td>—</td>
+<td>64</td>
+<td>64</td>
+</tr>
+<tr>
+<td>Per-device batch</td>
+<td>512 (GB300) / 256 (H100)</td>
+<td>64</td>
+<td>480 (768 combined-GB300)</td>
+<td>64</td>
+</tr>
+</tbody>
+</table></div>
+<p>The nano twins keep production's losses, checkpoint format and serving
+contract, and <code>emb_size=512</code> is the μP base width — the transformer trunk's
+width-dependent LR/scale multipliers are exactly 1 there. The ranking nano
+exercises the same input code paths as its production parent
+(<code>home_direct_packed</code>), feature prep included — the multimodal-embedding
+input is off in both, and on every registered ranking config, as the table
+shows;
+the retrieval nano uses the flagship's <code>enable_linear_proj</code> candidate
+combine (a small concat-then-MLP) and trains unpacked (dense attention), as
+the table shows.</p>
+</section>
+<section data-id="phoenix/verifying-an-install"><h3 id="at:phoenix/verifying-an-install">Verifying an install</h3>
+<pre class="wide"><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>xrex/inference/oss_bench/bench.py<span class="w"> </span>--smoke<span class="w"> </span>--service_type<span class="w"> </span>ranking
+</code></pre>
+<p>boots the real serving stack with random weights and passes once the server
+is up (with the built engine the gRPC port accepts right after warmup and
+bench sends one synthetic request; on an install without the engine the
+<code>Model warm up finished</code> log line is the fallback success signal) — no
+checkpoint or data needed.</p>
+<hr />
+</section>
+<section data-id="phoenix/license"><h2 id="at:phoenix/license">License</h2>
+<p>This code is licensed under the Apache License 2.0 — see the <code>LICENSE</code> file
+at the repository root. Third-party notices for vendored code are in
+<a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/phoenix/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener"><code>THIRD_PARTY_NOTICES.md</code></a>.</p>
+</section>
+</template>
+<template id="p2"><section data-id="phoenix-training/training-the-phoenix-recsys-model"><h1 id="at:phoenix-training/training-the-phoenix-recsys-model">Training the Phoenix recsys model</h1>
+<p>This export includes a runnable, single-host training path for the ranking and
+retrieval models. <a href="#phoenix-quickstart/quickstart"><code>QUICKSTART.md</code></a> is the tested way to generate
+synthetic data, train both nano configs, write checkpoints, resume, and serve
+them.</p>
+<p>The shipped path is an offline verification harness. It does not include
+production data feeds, production checkpoints, multi-host orchestration, or a
+production-scale recipe. Supply those parts for your own deployment.</p>
+</section>
+<section data-id="phoenix-training/optimizers-and-training-step"><h2 id="at:phoenix-training/optimizers-and-training-step">Optimizers and training step</h2>
+<p>Two dense-parameter optimizer families ship in this export:</p>
+<ul>
+<li><strong>Muon</strong> (<code>xrex/optimizers/recsys/muon.py</code>): the production home-ranker
+recipe — consistent-RMS scaling with decoupled weight decay on the matrix
+and embedding partitions. The flagship ranking configs and
+<code>home_direct_packed_nano</code> select it (<code>optim=&quot;muon&quot;</code>), so the nano trains
+with the same dense-optimizer recipe production runs.</li>
+<li><strong>Standard Optax AdamW</strong>: the slot used by the remaining shipped configs
+(two-tower retrieval and the legacy ranking presets). The
+internal deployment uses a tuned RMS-normalized-Adam derivative in that
+slot; AdamW is the validated equivalent for those released recipes, and
+every config on that slot trains with it end to end.</li>
+</ul>
+<p>Embedding tables use a separate sparse rowwise AdaGrad optimizer; the ranking
+flagship recipe (and the nano) additionally runs it with accumulator
+half-life decay, lazy per-row decay, and decoupled weight decay. At a high
+level, each step:</p>
+<ol>
+<li>looks up and deduplicates the embedding rows used by the batch;</li>
+<li>computes the loss and gradients for dense parameters and embeddings;</li>
+<li>applies the config's dense optimizer to dense parameters and rowwise
+AdaGrad to the referenced embedding rows; and</li>
+<li>skips updates when gradients are non-finite.</li>
+</ol>
+<p>The runnable reference implementation is
+<a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/phoenix/reference/train_step.py" target="_blank" rel="noopener"><code>reference/train_step.py</code></a>. Model losses are defined
+under <code>xrex/models/</code>, and the optimizers under <code>xrex/optimizers/</code>.</p>
+</section>
+<section data-id="phoenix-training/data"><h2 id="at:phoenix-training/data">Data</h2>
+<p>The public launcher reads a finite offline Parquet dump generated by
+<code>reference/dump_gen.py</code>. Ranking and two-tower retrieval use the same dump.
+Semantic-ID snapshots are generated by <code>reference/world_snapshots.py</code>.</p>
+<p>Use the data commands in <a href="#phoenix-quickstart/quickstart"><code>QUICKSTART.md</code></a>; in particular,
+generate snapshots first and pass the generated SID parquet to <code>dump_gen.py</code>.
+The launcher reads the partition count from <code>.valid_batches.json</code> and points the
+selected config at the dump.</p>
+<p>The synthetic data is deterministic for a fixed seed and contains no production
+data. It is intended to verify mechanics, not model quality.</p>
+</section>
+<section data-id="phoenix-training/run-training"><h2 id="at:phoenix-training/run-training">Run training</h2>
+<p>The launcher defaults to the nano ranking config:</p>
+<pre class="wide"><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>reference/train_synth.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--data<span class="w"> </span>./synth_dump<span class="w"> </span>--steps<span class="w"> </span><span class="m">6</span><span class="w"> </span>--out<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/checkpoints"</span><span class="w"> </span>--metrics
+</code></pre>
+<p>For two-tower retrieval:</p>
+<pre class="wide"><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>reference/train_synth.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--config<span class="w"> </span>xrecsys_two_tower_nano_offline_kafka_dump<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--data<span class="w"> </span>./synth_dump<span class="w"> </span>--steps<span class="w"> </span><span class="m">6</span><span class="w"> </span>--out<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/checkpoints"</span>
+</code></pre>
+<p>Run <code>uv run python reference/train_synth.py --help</code> for the launcher options.
+The launcher is single-GPU, clamps the requested steps to the finite dump's
+capacity, and writes periodic and final checkpoints.</p>
+<p>With <code>--metrics</code>, per-step metrics including <code>loss</code> are written to:</p>
+<pre class="wide"><code>&lt;out&gt;/run/metrics.jsonl
+</code></pre>
+<p>The synthetic ranking rehearsal showed decreasing loss, but that result is only
+a check that training runs. It is not a quality or convergence claim.</p>
+</section>
+<section data-id="phoenix-training/checkpoints-and-resume"><h2 id="at:phoenix-training/checkpoints-and-resume">Checkpoints and resume</h2>
+<p>Checkpoints are written under:</p>
+<pre class="wide"><code>&lt;out&gt;/&lt;config_name&gt;/elapsed_samples_&lt;n&gt;/&lt;run_id&gt;/
+</code></pre>
+<p>To resume, run the launcher again with the same <code>--out</code> and a larger <code>--steps</code>
+value. The trainer restores model state, optimizer state, and the data position
+from the newest checkpoint. The dump is finite, so generate more rows before a
+longer schedule.</p>
+<p>The serving example in <a href="#phoenix-quickstart/quickstart"><code>QUICKSTART.md</code></a> loads a checkpoint
+written by this launcher. No pretrained checkpoint is included.</p>
+</section>
+<section data-id="phoenix-training/production-use"><h2 id="at:phoenix-training/production-use">Production use</h2>
+<p>For a production-scale deployment, provide your own:</p>
+<ul>
+<li>data source and data lifecycle;</li>
+<li>multi-host scheduling and orchestration;</li>
+<li>model configuration, training schedule, evaluation, and monitoring; and</li>
+<li>checkpoint storage and serving integration.</li>
+</ul>
+<p>The nano synthetic harness does not establish production accuracy,
+throughput, reliability, or scale.</p>
+</section>
+</template>
+<template id="p3"><section data-id="phoenix-quickstart/quickstart"><h1 id="at:phoenix-quickstart/quickstart">Quickstart</h1>
+<p>This walkthrough verifies the shipped nano ranking and retrieval paths with
+synthetic data: train, checkpoint, resume, serve, then send a retrieve → rank
+request. It is not a production-quality model or a production-scale setup.
+Production data, checkpoints, orchestration, and scale are not included.</p>
+<p>Run every command from this directory (the export root).</p>
+</section>
+<section data-id="phoenix-quickstart/requirements"><h2 id="at:phoenix-quickstart/requirements">Requirements</h2>
+<ul>
+<li>Linux with an NVIDIA GPU and CUDA 12</li>
+<li><code>uv</code> and Python 3.11 or newer</li>
+<li>A Rust toolchain and <code>protoc</code> 3.15 or newer</li>
+</ul>
+<p>See <a href="#phoenix/phoenix-recommendation-system"><code>README.md</code></a> for system-package installation.</p>
+<pre class="wide"><code>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>engine
+<span class="nb">export</span><span class="w"> </span><span class="nv">PYTHONPATH</span><span class="o">=</span><span class="nv">$PWD</span>
+</code></pre>
+<p>The engine extra is required for training and serving. The first model run may
+take a few minutes while JAX compiles.</p>
+<p>Verify the install with random weights:</p>
+<pre class="wide"><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>xrex/inference/oss_bench/bench.py<span class="w"> </span>--smoke<span class="w"> </span>--service_type<span class="w"> </span>ranking
+</code></pre>
+</section>
+<section data-id="phoenix-quickstart/1-generate-deterministic-synthetic-data"><h2 id="at:phoenix-quickstart/1-generate-deterministic-synthetic-data">1. Generate deterministic synthetic data</h2>
+<pre class="wide"><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>reference/world_snapshots.py<span class="w"> </span>--out<span class="w"> </span>./synth_index<span class="w"> </span>--seed<span class="w"> </span><span class="m">20260721</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">PHOENIX_INDEX_BASE</span><span class="o">=</span>./synth_index
+
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>reference/dump_gen.py<span class="w"> </span>--out<span class="w"> </span>./synth_dump<span class="w"> </span>--seed<span class="w"> </span><span class="m">20260721</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--num-rows<span class="w"> </span><span class="m">12288</span><span class="w"> </span>--partitions<span class="w"> </span><span class="m">4</span><span class="w"> </span>--rows-per-file<span class="w"> </span><span class="m">1024</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--sid<span class="w"> </span>./synth_index/sid_snapshot/post_sid_v5_256x6.parquet<span class="w"> </span>--self-check
+</code></pre>
+<p>The same seed produces the same synthetic data. Keep
+<code>PHOENIX_INDEX_BASE=./synth_index</code> set for the remaining commands.</p>
+</section>
+<section data-id="phoenix-quickstart/2-train-the-ranking-model"><h2 id="at:phoenix-quickstart/2-train-the-ranking-model">2. Train the ranking model</h2>
+<pre class="wide"><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>reference/train_synth.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--data<span class="w"> </span>./synth_dump<span class="w"> </span>--steps<span class="w"> </span><span class="m">6</span><span class="w"> </span>--out<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/checkpoints"</span><span class="w"> </span>--metrics
+
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import json; print(*((m["step"], m["loss"]) for m in map(json.loads, open("checkpoints/run/metrics.jsonl"))), sep="\n")'</span>
+</code></pre>
+<p>The first command writes checkpoints under
+<code>./checkpoints/home_direct_packed_nano_offline_kafka_dump/</code>. The second prints
+the recorded step and loss values. The rehearsal observed loss decrease on this
+synthetic run; do not treat six steps as evidence of model quality.</p>
+</section>
+<section data-id="phoenix-quickstart/3-resume-training"><h2 id="at:phoenix-quickstart/3-resume-training">3. Resume training</h2>
+<p>Use the same output directory and increase the total step limit:</p>
+<pre class="wide"><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>reference/train_synth.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--data<span class="w"> </span>./synth_dump<span class="w"> </span>--steps<span class="w"> </span><span class="m">12</span><span class="w"> </span>--out<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/checkpoints"</span>
+</code></pre>
+<p>The trainer discovers the newest checkpoint. Its log includes:</p>
+<pre class="wide"><code>Discovered checkpoint to load:
+CheckpointMeta(...)
+Restored from checkpoint: &lt;count&gt; tensors ... checkpoint step is &lt;N&gt;
+Checkpoint checksums match
+create_dataset: resume_position={'last_batch_id': ..., ...}
+</code></pre>
+<p>Model state, optimizer state, and data position are restored. The synthetic dump
+is finite; generate more rows before requesting a longer run.</p>
+</section>
+<section data-id="phoenix-quickstart/4-serve-the-ranking-checkpoint"><h2 id="at:phoenix-quickstart/4-serve-the-ranking-checkpoint">4. Serve the ranking checkpoint</h2>
+<pre class="wide"><code><span class="nv">RANK_CKPT</span><span class="o">=</span><span class="k">$(</span>ls<span class="w"> </span>-d<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">"</span>/checkpoints/home_direct_packed_nano_offline_kafka_dump/elapsed_samples_*/*/<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1<span class="k">)</span>
+
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>xrex/inference/oss_bench/bench.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--checkpoint_path<span class="w"> </span><span class="s2">"</span><span class="nv">$RANK_CKPT</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--service_type<span class="w"> </span>ranking<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--config_name<span class="w"> </span>home_direct_packed_nano_offline_kafka_dump
+</code></pre>
+<p><code>bench.py</code> restores the checkpoint, starts the gRPC server, sends one synthetic
+request when the port is available, and then stops the server. The restore and
+warmup log includes:</p>
+<pre class="wide"><code>Restored from checkpoint: &lt;count&gt; tensors ... checkpoint step is &lt;N&gt;
+Checkpoint checksums match
+gRPC server ready.
+Model warm up finished.
+</code></pre>
+<p>Wait for port 9988 to be released before starting the full stack below.</p>
+</section>
+<section data-id="phoenix-quickstart/5-train-retrieval-and-run-retrieve--rank"><h2 id="at:phoenix-quickstart/5-train-retrieval-and-run-retrieve--rank">5. Train retrieval and run retrieve → rank</h2>
+<p>Train the two-tower retrieval model on the same dump:</p>
+<pre class="wide"><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>reference/train_synth.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--config<span class="w"> </span>xrecsys_two_tower_nano_offline_kafka_dump<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--data<span class="w"> </span>./synth_dump<span class="w"> </span>--steps<span class="w"> </span><span class="m">6</span><span class="w"> </span>--out<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/checkpoints"</span>
+</code></pre>
+<p>The retrieval checkpoint contains the candidate index built from the generated
+synthetic snapshots.</p>
+<p>Start the SID service and both model servers:</p>
+<pre class="wide"><code><span class="nv">RANK_CKPT</span><span class="o">=</span><span class="k">$(</span>ls<span class="w"> </span>-d<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">"</span>/checkpoints/home_direct_packed_nano_offline_kafka_dump/elapsed_samples_*/*/<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1<span class="k">)</span>
+<span class="nv">RETR_CKPT</span><span class="o">=</span><span class="k">$(</span>ls<span class="w"> </span>-d<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">"</span>/checkpoints/xrecsys_two_tower_nano_offline_kafka_dump/elapsed_samples_*/*/<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1<span class="k">)</span>
+
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>reference/sid_index_server.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--parquet<span class="w"> </span>./synth_index/sid_snapshot/post_sid_v5_256x6.parquet<span class="w"> </span>--port<span class="w"> </span><span class="m">50061</span><span class="w"> </span><span class="p">&amp;</span>
+
+<span class="nv">XLA_PYTHON_CLIENT_MEM_FRACTION</span><span class="o">=</span><span class="m">0</span>.30<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>xrex/inference/launch_inference.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--driver<span class="w"> </span><span class="nb">local</span><span class="w"> </span>--service_type<span class="w"> </span>retrieval<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--config_name<span class="w"> </span>xrecsys_two_tower_nano_offline_kafka_dump<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--checkpoint_path<span class="w"> </span><span class="s2">"</span><span class="nv">$RETR_CKPT</span><span class="s2">"</span><span class="w"> </span>--grpc_port<span class="w"> </span><span class="m">9990</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--sid_endpoint<span class="w"> </span>localhost:50061<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--num_devices_per_process<span class="w"> </span><span class="m">1</span><span class="w"> </span>--bs_per_device<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--history_seq_len<span class="w"> </span><span class="m">128</span><span class="w"> </span>--candidate_seq_len<span class="w"> </span><span class="m">8</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--max_inflight_requests<span class="w"> </span><span class="m">16</span><span class="w"> </span>--allow_random_init<span class="w"> </span><span class="nb">false</span><span class="w"> </span>--fake_mm_embeddings<span class="w"> </span><span class="nb">true</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">attn_impl</span><span class="o">=</span>pallas_ranker_attn<span class="w"> </span><span class="nv">use_seqpack</span><span class="o">=</span>False<span class="w"> </span><span class="nv">right_anchored_rope</span><span class="o">=</span>True<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">bs_per_device</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>parallel_config.num_devices_per_process<span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">num_devices_per_process</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">ep</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">dp</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">training_ep</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="p">&amp;</span>
+
+<span class="nv">XLA_PYTHON_CLIENT_MEM_FRACTION</span><span class="o">=</span><span class="m">0</span>.30<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>xrex/inference/launch_inference.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--driver<span class="w"> </span><span class="nb">local</span><span class="w"> </span>--service_type<span class="w"> </span>ranking<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--config_name<span class="w"> </span>home_direct_packed_nano_offline_kafka_dump<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--checkpoint_path<span class="w"> </span><span class="s2">"</span><span class="nv">$RANK_CKPT</span><span class="s2">"</span><span class="w"> </span>--grpc_port<span class="w"> </span><span class="m">9988</span><span class="w"> </span>--metrics_port<span class="w"> </span><span class="m">9091</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--num_devices_per_process<span class="w"> </span><span class="m">1</span><span class="w"> </span>--bs_per_device<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--history_seq_len<span class="w"> </span><span class="m">128</span><span class="w"> </span>--candidate_seq_len<span class="w"> </span><span class="m">16</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--max_inflight_requests<span class="w"> </span><span class="m">16</span><span class="w"> </span>--allow_random_init<span class="w"> </span><span class="nb">false</span><span class="w"> </span>--fake_mm_embeddings<span class="w"> </span><span class="nb">true</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">attn_impl</span><span class="o">=</span>pallas_ranker_attn_infer<span class="w"> </span><span class="nv">use_seqpack</span><span class="o">=</span>False<span class="w"> </span><span class="nv">right_anchored_rope</span><span class="o">=</span>True<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">bs_per_device</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>parallel_config.num_devices_per_process<span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">num_devices_per_process</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">ep</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">dp</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">training_ep</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>model_config.model_config.sequence_len<span class="o">=</span><span class="m">146</span><span class="w"> </span><span class="p">&amp;</span>
+</code></pre>
+<p>Wait until both model servers log <code>Server ready to serve</code>, then send three
+synthetic sessions through both real gRPC services:</p>
+<pre class="wide"><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>reference/retrieve_then_rank.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--data<span class="w"> </span>./synth_dump<span class="w"> </span>--sessions<span class="w"> </span><span class="m">3</span><span class="w"> </span>--topk<span class="w"> </span><span class="m">16</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--retrieval-port<span class="w"> </span><span class="m">9990</span><span class="w"> </span>--ranking-port<span class="w"> </span><span class="m">9988</span>
+</code></pre>
+<p>The client passes each session to retrieval, then asks ranking to score exactly
+the returned candidates for the same user sequence. A successful run ends with:</p>
+<pre class="wide"><code>retrieve_then_rank: 3 session(s) completed the full loop.
+</code></pre>
+<p>This verifies the shipped integration only. The nano models and synthetic data
+do not demonstrate recommendation quality, production performance, or scale.</p>
+</section>
+<section data-id="phoenix-quickstart/next"><h2 id="at:phoenix-quickstart/next">Next</h2>
+<ul>
+<li><a href="#phoenix-training/training-the-phoenix-recsys-model"><code>TRAINING.md</code></a> explains the shipped training path.</li>
+<li><a href="https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/phoenix/reference/README.md" target="_blank" rel="noopener"><code>reference/README.md</code></a> describes the synthetic data and
+snapshot tools.</li>
+</ul>
+</section>
+</template>
+
+<script>
+const BOOK = {"key": "x-algorithm-reader", "title": "X's For You algorithm", "search": "Search the docs", "intro": "X’s own documentation for its For You feed, with the ASCII diagrams redrawn. Each block below is one page, sized by how long it takes to read.", "about": "Text from <a href=\"https://github.com/xai-org/x-algorithm\" target=\"_blank\">xai-org/x-algorithm<\/a>, version 303c941 of 24 December 2026, under the <a href=\"https://www.apache.org/licenses/LICENSE-2.0\" target=\"_blank\">Apache License 2.0<\/a>. The text is unchanged; the diagrams were redrawn as SVG. Links to code open on GitHub.", "parts": [{"title": "The whole system", "chapters": [{"title": "X For You Feed Algorithm", "src": "https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/README.md", "sections": [["main/x-for-you-feed-algorithm", "X For You Feed Algorithm", 1, 54, 0, 54], ["main/table-of-contents", "Table of Contents", 2, 53, 0, 53], ["main/notable-updates", "Notable Updates", 2, 0, 0, 0], ["main/october-26th-2026", "October 26th, 2026", 3, 43, 0, 43], ["main/october-13th-2026", "October 13th, 2026", 3, 27, 0, 27], ["main/october-8th-2026", "October 8th, 2026", 3, 27, 0, 27], ["main/september-18th-2026", "September 18th, 2026", 3, 51, 0, 51], ["main/august-14th-2026", "August 14th, 2026", 3, 168, 0, 168], ["main/august-13th-2026", "August 13th, 2026", 3, 202, 0, 202], ["main/overview", "Overview", 2, 171, 0, 171], ["main/system-architecture", "System Architecture", 2, 0, 0, 0], ["main/request-path", "Request Path", 3, 300, 0, 300], ["main/labeling-path", "Labeling Path", 3, 318, 0, 318], ["main/components", "Components", 2, 0, 0, 0], ["main/home-mixer-and-candidate-pipeline", "Home Mixer and Candidate Pipeline", 3, 17, 0, 52], ["main/candidate-sources", "Candidate Sources", 3, 23, 0, 71], ["main/retrieval-index", "Retrieval Index", 3, 11, 0, 34], ["main/ranking", "Ranking", 3, 18, 0, 56], ["main/content-understanding", "Content Understanding", 3, 63, 0, 171], ["main/visibility-filtering", "Visibility Filtering", 3, 86, 0, 260], ["main/how-it-works", "How It Works", 2, 0, 0, 0], ["main/scoring-and-ranking", "Scoring and Ranking", 3, 249, 0, 302], ["main/filtering", "Filtering", 3, 180, 0, 329], ["main/experiments-and-configuration", "Experiments and Configuration", 2, 109, 0, 109], ["main/whats-not-in-this-repo", "What's not in this repo?", 2, 213, 0, 213], ["main/deployment-related-code", "Deployment-related code", 3, 125, 0, 125], ["main/under-the-hood-label-transparency-tool", "Under the Hood Label Transparency Tool", 2, 80, 0, 80], ["main/key-design-decisions", "Key Design Decisions", 2, 0, 0, 0], ["main/1-multi-action-prediction", "1. Multi-Action Prediction", 3, 24, 0, 24], ["main/2-candidate-isolation-in-ranking", "2. Candidate Isolation in Ranking", 3, 35, 0, 35], ["main/3-hash-based-embeddings", "3. Hash-Based Embeddings", 3, 25, 0, 25], ["main/4-ranking-and-visibility-are-separate", "4. Ranking and Visibility Are Separate", 3, 21, 0, 21], ["main/5-composable-pipeline-architecture", "5. Composable Pipeline Architecture", 3, 39, 0, 39], ["main/license", "License", 2, 8, 0, 8]]}]}, {"title": "Phoenix, the machine learning", "chapters": [{"title": "Phoenix: Recommendation System", "src": "https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/phoenix/README.md", "sections": [["phoenix/phoenix-recommendation-system", "Phoenix: Recommendation System", 1, 150, 1, 150], ["phoenix/table-of-contents", "Table of Contents", 2, 23, 1, 23], ["phoenix/overview", "Overview", 2, 48, 1, 48], ["phoenix/about-this-release", "About This Release", 3, 153, 1, 153], ["phoenix/architecture", "Architecture", 2, 0, 1, 0], ["phoenix/two-stage-recommendation-pipeline", "Two-Stage Recommendation Pipeline", 3, 19, 1, 19], ["phoenix/retrieval-two-tower-model", "Retrieval: Two-Tower Model", 3, 13, 1, 13], ["phoenix/how-retrieval-works", "How Retrieval Works", 4, 203, 1, 203], ["phoenix/ranking-transformer-with-candidate-isolation", "Ranking: Transformer with Candidate Isolation", 3, 36, 1, 36], ["phoenix/ranking-model-architecture", "Ranking Model Architecture", 4, 143, 1, 143], ["phoenix/attention-mask-candidate-isolation", "Attention Mask: Candidate Isolation", 4, 266, 1, 266], ["phoenix/key-design-decisions", "Key Design Decisions", 2, 0, 1, 0], ["phoenix/1-hash-based-embeddings-plus-semantic-ids", "1. Hash-Based Embeddings, Plus Semantic IDs", 3, 47, 1, 47], ["phoenix/2-shared-architecture", "2. Shared Architecture", 3, 49, 1, 49], ["phoenix/3-multi-action-prediction", "3. Multi-Action Prediction", 3, 59, 1, 59], ["phoenix/4-batch-invariant-serving", "4. Batch-Invariant Serving", 3, 25, 1, 25], ["phoenix/running-the-code", "Running the Code", 2, 35, 1, 35], ["phoenix/installation", "Installation", 3, 326, 1, 359], ["phoenix/generate-data-train-serve", "Generate data, train, serve", 3, 112, 1, 226], ["phoenix/model-architecture-configs", "Model Architecture Configs", 2, 164, 1, 309], ["phoenix/verifying-an-install", "Verifying an install", 3, 54, 1, 59], ["phoenix/license", "License", 2, 24, 1, 24]]}, {"title": "Training the Phoenix recsys model", "src": "https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/phoenix/TRAINING.md", "sections": [["phoenix-training/training-the-phoenix-recsys-model", "Training the Phoenix recsys model", 1, 58, 2, 58], ["phoenix-training/optimizers-and-training-step", "Optimizers and training step", 2, 180, 2, 180], ["phoenix-training/data", "Data", 2, 78, 2, 78], ["phoenix-training/run-training", "Run training", 2, 80, 2, 98], ["phoenix-training/checkpoints-and-resume", "Checkpoints and resume", 2, 59, 2, 60], ["phoenix-training/production-use", "Production use", 2, 41, 2, 41]]}, {"title": "Quickstart", "src": "https://github.com/xai-org/x-algorithm/blob/303c941ad2758d42e51c1224782d25782e9dcdb6/phoenix/QUICKSTART.md", "sections": [["phoenix-quickstart/quickstart", "Quickstart", 1, 49, 3, 49], ["phoenix-quickstart/requirements", "Requirements", 2, 57, 3, 66], ["phoenix-quickstart/1-generate-deterministic-synthetic-data", "1. Generate deterministic synthetic data", 2, 24, 3, 43], ["phoenix-quickstart/2-train-the-ranking-model", "2. Train the ranking model", 2, 41, 3, 58], ["phoenix-quickstart/3-resume-training", "3. Resume training", 2, 52, 3, 74], ["phoenix-quickstart/4-serve-the-ranking-checkpoint", "4. Serve the ranking checkpoint", 2, 53, 3, 80], ["phoenix-quickstart/5-train-retrieval-and-run-retrieve--rank", "5. Train retrieval and run retrieve → rank", 2, 148, 3, 259], ["phoenix-quickstart/next", "Next", 2, 13, 3, 13]]}]}]};
+const $ = s => document.querySelector(s);
+const heading = id => document.getElementById('at:' + id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+
+$('#home').textContent = BOOK.title; $('#q').placeholder = BOOK.search + '  ( / )';
+
+// ---- the book: sections -> tree, pages
+const sections = {}, pages = [], chapters = [];
+for (const part of BOOK.parts) for (const ch of part.chapters) {
+  ch.index = chapters.length; ch.pages = []; chapters.push(ch);
+  const stack = [];
+  ch.nodes = ch.sections.map(([id, title, level, words, page, count]) => {
+    const n = sections[id] = { id, title, level, words, page, ch, kids: [], up: null };
+    while (stack.length && stack.at(-1).level >= level) stack.pop();
+    if (stack.length) { n.up = stack.at(-1); n.up.kids.push(n); }
+    stack.push(n);
+    if (!pages[page]) { pages[page] = { n: page, ch, nodes: [], words: 0, count: 0 }; ch.pages.push(pages[page]); }
+    pages[page].nodes.push(n); pages[page].words += words; pages[page].count += count;   // count is every word; words is reading length
+    return n;
+  });
+}
+const mins = w => Math.max(1, Math.round(w / 220));
+const time = w => { const m = mins(w); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
+
+// ---- saved state. Read marks are kept per section, so they survive a rebuild that regroups pages.
+const KEY = BOOK.key;
+let canSave = true;
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+let S = Object.assign({ read: {}, last: null, size: 0, theme: null, side: true }, load());
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { canSave = false; } };
+save();
+addEventListener('storage', e => { if (e.key === KEY) { const l = S.last; S = Object.assign(S, load()); S.last = l; paint(); } });
+
+const isRead = p => p.nodes.every(n => S.read[n.id]);
+const setRead = (p, on) => { for (const n of p.nodes) on ? S.read[n.id] = 1 : delete S.read[n.id]; save(); paint(); };
+// fraction read of a section including everything beneath it, weighted by length
+function done(n) {
+  let all = 0, got = 0;
+  (function walk(x) { const w = x.words + 1; all += w; if (S.read[x.id]) got += w; x.kids.forEach(walk); })(n);
+  return got / all;
+}
+
+// ---- sidebar
+const opened = new Set();
+let cur = null, here = null;
+function row(n, isChap) {
+  const f = done(n), open = opened.has(n.id), li = el('li');
+  const r = el('div', { className: 'row' + (isChap ? ' chap' : '') + (f > .999 ? ' done' : '') + (n === here ? ' here' : '') });
+  const t = el('button', { className: 'twist' + (n.kids.length ? '' : ' none'), ariaLabel: (open ? 'Collapse ' : 'Expand ') + n.title, ariaExpanded: open });
+  t.onclick = () => { open ? opened.delete(n.id) : opened.add(n.id); paintTree(); };
+  const d = el('span', { className: 'dot' }); d.style.setProperty('--p', f * 100 + '%');
+  r.append(t, d, el('a', { href: '#' + n.id, textContent: n.title }));
+  li.append(r);
+  if (open && n.kids.length) li.append(el('ul', {}, ...n.kids.map(k => row(k))));
+  return li;
+}
+function paintTree() {
+  const tree = $('#tree'), y = tree.scrollTop;
+  tree.replaceChildren(...BOOK.parts.flatMap(p => [el('h2', { textContent: p.title }), el('ul', {}, ...p.chapters.map(c => row(c.nodes[0], true)))]));
+  tree.scrollTop = y;
+}
+function setHere(n) {
+  if (n === here) return;
+  here = n;
+  for (let x = n; x; x = x.up) opened.add(x.id);
+  paintTree();
+  const r = $('#tree .here');
+  if (r) {
+    const b = r.getBoundingClientRect(), t = $('#tree').getBoundingClientRect();
+    if (b.top < t.top + 40 || b.bottom > t.bottom - 60) $('#tree').scrollTop += b.top - t.top - t.height / 3;
+  }
+}
+const segs = ch => el('div', { className: 'segs' }, ...ch.pages.map(p => {
+  const a = el('a', { href: '#' + p.nodes[0].id, title: `${p.nodes[0].title}, ${time(p.words)}`, tabIndex: -1,
+    className: p === cur ? 'h' : '' });
+  const got = p.nodes.reduce((t, n) => t + (S.read[n.id] ? n.words + 1 : 0), 0) / (p.words + p.nodes.length);
+  a.style.setProperty('--p', got * 100 + '%');
+  a.style.flexGrow = Math.max(p.words, 60); return a;
+}));
+function paint() {
+  const all = pages.reduce((a, p) => a + p.words, 0), left = pages.reduce((a, p) => a + (isRead(p) ? 0 : p.words), 0);
+  $('#total').textContent = canSave ? `${Math.round(100 * (1 - left / all))}% read, ${time(left)} left` : "This browser is blocking storage, so progress won't be saved";
+  paintTree();
+  $('#strip').replaceChildren(...(cur ? [segs(cur.ch)] : []));
+  cur ? paintFoot() : paintHome();
+}
+
+// ---- pages
+function paintFoot() {
+  const p = cur, ch = p.ch, i = ch.pages.indexOf(p), read = isRead(p), prev = pages[p.n - 1], next = pages[p.n + 1];
+  const left = ch.pages.reduce((a, x) => a + (x === p || isRead(x) ? 0 : x.words), 0);
+  const btn = el('button', { textContent: read ? 'Mark page as unread' : 'Mark page as read' });
+  btn.onclick = () => { held = read; setRead(p, !read); };
+  const card = (x, cls, label) => el('a', { className: cls, href: '#' + x.nodes[0].id }, el('small', { textContent: label }), el('b', { textContent: x.nodes[0].title }));
+  const nav = el('div', { className: 'nav' });
+  if (prev) nav.append(card(prev, 'prev', 'Previous'));
+  if (next) {
+    const a = card(next, 'next', next.ch === ch ? `Next, ${time(next.words)}` : 'Next chapter');
+    a.onclick = () => { if (!held) setRead(p, true); };
+    nav.append(a);
+  }
+  $('#foot').replaceChildren(el('div', { className: 'state' },
+    el('span', { textContent: `Page ${i + 1} of ${ch.pages.length}` + (left ? `, ${time(left)} left in this chapter` : ', nothing else left in this chapter') }), btn), nav);
+}
+function paintHome() {
+  const box = $('#page'), last = S.last && sections[S.last.id];
+  const go = el('a', { className: 'go', href: '#' + (last ? last.id : pages[0].nodes[0].id), textContent: last ? `Continue: ${last.title}` : 'Start reading' });
+  if (last) go.onclick = e => { e.preventDefault(); resume(); };
+  const map = el('div', { className: 'map' });
+  for (const part of BOOK.parts) {
+    map.append(el('h2', { textContent: part.title }));
+    for (const ch of part.chapters) map.append(el('div', { className: 'c' },
+      el('a', { href: '#' + ch.nodes[0].id, textContent: ch.title }), segs(ch),
+      el('span', { textContent: time(ch.pages.reduce((a, p) => a + p.words, 0)) })));
+  }
+  const reset = el('button', { textContent: 'Clear reading progress' });
+  reset.onclick = () => { if (confirm('Clear all reading progress? This cannot be undone.')) { S.read = {}; S.last = null; save(); paint(); } };
+  $('#foot').replaceChildren();
+  box.replaceChildren(el('h1', { textContent: BOOK.title }), el('p', { className: 'intro', textContent: BOOK.intro }), go, map,
+    el('p', { className: 'about', innerHTML: BOOK.about + ' Keys: ← and → turn pages, / searches, b hides the sidebar. Drag the bars beside the sidebar and the text to change their widths.' }),
+    el('p', { className: 'about' }, reset));
+}
+let held = false, moving = false;
+function show(id, y) {
+  const n = sections[id];
+  document.body.classList.toggle('home', !n);
+  if (!n) {
+    cur = null; here = null; document.title = BOOK.title;
+    $('#crumbs').replaceChildren(); paint(); scrollTo(0, y || 0); return;
+  }
+  const p = pages[n.page], box = $('#page');
+  if (cur !== p) {
+    cur = p; held = false;
+    box.replaceChildren($('#p' + p.n).content.cloneNode(true));
+    heading(p.nodes[0].id).dataset.length = `${p.count.toLocaleString('en')} words, ${time(p.words)} on this page`;   // drawn by CSS, so search and copy ignore it
+    for (const pre of box.querySelectorAll('pre')) {
+      const wrap = el('div', { className: 'codebox wide' }), b = el('button', { className: 'copy', textContent: 'Copy' });
+      b.onclick = async () => { try { await navigator.clipboard.writeText(pre.innerText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => b.textContent = 'Copy', 1500); };
+      pre.replaceWith(wrap); wrap.append(pre, b);
+    }
+    const up = []; for (let x = p.nodes[0].up; x; x = x.up) up.unshift(x);
+    $('#crumbs').replaceChildren(...(up.length ? up : [p.nodes[0]]).map(x => el('a', { href: '#' + x.id, textContent: x.title })));
+    document.title = p.nodes[0].title;
+    paint();
+    box.focus({ preventScroll: true });
+  }
+  moving = true;
+  if (y != null) scrollTo(0, y);
+  else if (n === p.nodes[0]) scrollTo(0, 0);
+  else heading(id).scrollIntoView();
+  setHere(n);
+  requestAnimationFrame(() => { moving = false; track(true); save(); });
+}
+// Position is stored as section + offset, so it holds when the window or text size changes.
+function track(keep) {
+  if (!cur) return;
+  let n = cur.nodes[0];
+  for (const x of cur.nodes) if (heading(x.id).getBoundingClientRect().top < 130) n = x;
+  if (keep !== true) setHere(n);
+  S.last = { id: n.id, dy: Math.round(scrollY - heading(n.id).offsetTop) };
+}
+// A section counts as read once its end has been on screen and you spent a fair part of its reading time on it.
+const seen = {};
+setInterval(() => {
+  if (!cur || held || document.visibilityState !== 'visible') return;
+  let hit = false;
+  for (const n of cur.nodes) {
+    if (S.read[n.id]) continue;
+    const b = heading(n.id).parentElement.getBoundingClientRect();
+    if (b.bottom < 60 || b.top > innerHeight) continue;
+    const s = seen[n.id] ||= { t: 0, end: false };
+    s.t++; s.end ||= b.bottom < innerHeight - 10;
+    if (s.end && s.t >= Math.min(45, Math.max(2, n.words / 220 * 60 * .2))) { S.read[n.id] = 1; hit = true; }
+  }
+  if (hit) { save(); paint(); }
+}, 1000);
+let tick = 0, saver = 0;
+addEventListener('scroll', () => {
+  if (moving || tick) return;
+  tick = requestAnimationFrame(() => { tick = 0; track(); });
+  clearTimeout(saver); saver = setTimeout(save, 300);
+}, { passive: true });
+addEventListener('pagehide', save);
+function resume() {
+  const l = S.last, at = l && sections[l.id];
+  if (!at) return;
+  history.pushState(null, '', '#' + l.id);
+  show(l.id);
+  scrollTo(0, heading(l.id).offsetTop + l.dy);
+}
+
+// ---- navigation. Each history entry remembers its scroll position so Back returns to where you were.
+history.scrollRestoration = 'manual';
+const route = () => decodeURIComponent(location.hash.slice(1));
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault();
+  if (a.closest('#side') && innerWidth <= 900) side(false);
+  visit(a.getAttribute('href').slice(1));
+});
+function visit(id) {
+  history.replaceState({ y: scrollY }, '');
+  if (route() !== id) history.pushState(null, '', '#' + id);
+  show(id); save();
+}
+addEventListener('popstate', () => show(route(), history.state?.y));
+
+// ---- search
+let index = null, sel = -1;
+function buildIndex() {
+  index = pages.flatMap(p => [...$('#p' + p.n).content.querySelectorAll('section')].map(s => {
+    const text = [...s.children].slice(1).map(x => x.textContent).join(' ').replace(/\s+/g, ' ');
+    const n = sections[s.dataset.id];
+    return { n, text, low: text.toLowerCase(), title: n.title.toLowerCase() };
+  }));
+}
+function marked(text, terms) {
+  const out = [], re = new RegExp(terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi');
+  let i = 0;
+  for (const m of text.matchAll(re)) { out.push(text.slice(i, m.index), el('mark', { textContent: m[0] })); i = m.index + m[0].length; }
+  return [...out, text.slice(i)];
+}
+function search() {
+  const q = $('#q').value.trim().toLowerCase(), hits = $('#hits'), on = q.length > 1;
+  hits.hidden = !on; $('#tree').hidden = on; sel = -1;
+  if (!on) { CSS.highlights?.delete('found'); return; }
+  if (!index) buildIndex();
+  const terms = q.split(/\s+/), res = [];
+  for (const x of index) {
+    let score = 0, ok = true;
+    for (const t of terms) {
+      const inT = x.title.includes(t), c = x.low.split(t).length - 1;
+      if (!inT && !c) { ok = false; break; }
+      score += (inT ? 20 : 0) + Math.min(c, 8);
+    }
+    if (ok) { if (terms.length > 1) score += (x.title.includes(q) ? 40 : 0) + (x.low.includes(q) ? 15 : 0); res.push([score, x]); }
+  }
+  res.sort((a, b) => b[0] - a[0]);
+  hits.replaceChildren(el('p', { textContent: res.length ? `${res.length} section${res.length > 1 ? 's' : ''}` + (res.length > 60 ? ', showing the best 60' : '') : 'Nothing found. Try fewer or shorter words.' }),
+    ...res.slice(0, 60).map(([, x]) => {
+      const at = Math.max(0, x.low.includes(q) ? x.low.indexOf(q) : Math.min(...terms.map(t => x.low.indexOf(t)).filter(i => i >= 0), x.low.length));
+      const from = Math.max(0, at - 50), bit = (from ? '…' : '') + x.text.slice(from, from + 150);
+      const a = el('a', { className: 'hit', href: '#' + x.n.id }, el('b', {}, ...marked(x.n.title, terms)), el('i', { textContent: x.n.ch.title }), el('p', {}, ...marked(bit, terms)));
+      a.addEventListener('click', e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); if (innerWidth <= 900) side(false); visit(x.n.id); light(x.n.id, terms); });
+      return a;
+    }));
+  hits.scrollTop = 0;
+}
+// mark the search words on the page and bring the first one into view
+function light(id, terms) {
+  if (!window.Highlight) return;
+  const sec = $(`section[data-id="${CSS.escape(id)}"]`), ranges = [], w = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) {
+    const low = w.currentNode.data.toLowerCase();
+    for (const t of terms) for (let i = low.indexOf(t); i >= 0; i = low.indexOf(t, i + t.length)) {
+      const r = new Range(); r.setStart(w.currentNode, i); r.setEnd(w.currentNode, i + t.length); ranges.push(r);
+    }
+  }
+  CSS.highlights.set('found', new Highlight(...ranges));
+  const top = ranges.length ? Math.min(...ranges.map(r => r.getBoundingClientRect().top)) : 0;
+  if (top > innerHeight - 80) scrollBy(0, top - innerHeight / 3);
+}
+$('#q').addEventListener('input', search);
+$('#q').addEventListener('keydown', e => {
+  const all = [...document.querySelectorAll('.hit')];
+  if (e.key === 'Escape') { $('#q').value = ''; search(); $('#q').blur(); }
+  else if (e.key === 'Enter') (all[sel] || all[0])?.click();
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault(); all[sel]?.classList.remove('sel');
+    sel = Math.max(0, Math.min(all.length - 1, sel + (e.key === 'ArrowDown' ? 1 : -1)));
+    all[sel]?.classList.add('sel'); all[sel]?.scrollIntoView({ block: 'nearest' });
+  }
+});
+
+// ---- preferences, keys, image zoom
+function side(on) { document.body.classList.toggle('noside', !on); if (innerWidth > 900) { S.side = on; save(); } }
+$('#toggle').onclick = () => side(document.body.classList.contains('noside'));
+$('#shade').onclick = () => side(false);
+function size(d) {
+  S.size = Math.max(-4, Math.min(8, S.size + d)); save();
+  const l = S.last;
+  document.documentElement.style.setProperty('--size', S.size ? `${(innerWidth > 900 ? 19 : 18) + S.size}px` : '');
+  if (d && cur && l) scrollTo(0, heading(l.id).offsetTop + l.dy);
+}
+$('#smaller').onclick = () => size(-1);
+$('#larger').onclick = () => size(1);
+// ---- page width. Whatever is at the top of the window stays there while the text reflows.
+const grip = $('#grip'), sheet = $('#sheet');
+let pin = null;
+function pinTop() {
+  const blocks = [...document.querySelectorAll('#page section > *, #page li, #page tr')];
+  const e = blocks.find(b => b.getBoundingClientRect().bottom > 70 && !b.querySelector('li, tr'));
+  pin = e && { e, top: e.getBoundingClientRect().top };
+}
+// A drag bar on the right edge of a box: sets a CSS width, remembers it, double-click resets it.
+function sizer(bar, box, key, prop, min, max) {
+  const set = px => {
+    S[key] = px == null ? null : Math.round(Math.max(min, Math.min(max(), px)));
+    document.documentElement.style.setProperty(prop, S[key] ? S[key] + 'px' : '');
+    if (pin && scrollY > 0) scrollBy(0, pin.e.getBoundingClientRect().top - pin.top);
+  };
+  const nudge = px => { pinTop(); set(px); save(); };
+  bar.onpointerdown = e => {
+    if (e.button) return;
+    e.preventDefault(); bar.setPointerCapture(e.pointerId); pinTop();
+    const off = box.getBoundingClientRect().right - e.clientX;
+    document.body.classList.add('sizing'); bar.classList.add('on');
+    bar.onpointermove = m => set(m.clientX + off - box.getBoundingClientRect().left);
+    bar.onlostpointercapture = () => { bar.onpointermove = null; document.body.classList.remove('sizing'); bar.classList.remove('on'); save(); };
+  };
+  bar.ondblclick = () => nudge(null);
+  bar.onkeydown = e => {
+    const d = { ArrowLeft: -20, ArrowRight: 20 }[e.key];
+    if (d) { e.preventDefault(); e.stopPropagation(); nudge(box.offsetWidth + d); }
+  };
+  if (S[key]) document.documentElement.style.setProperty(prop, S[key] + 'px');
+}
+const main = sheet.parentElement;
+sizer(grip, sheet, 'width', '--page', 360, () => main.clientWidth - 2 * parseFloat(getComputedStyle(main).paddingLeft));
+sizer($('#sidegrip'), $('#side'), 'sideWidth', '--w', 220, () => Math.min(640, innerWidth - 460));
+const sys = matchMedia('(prefers-color-scheme: dark)');
+function theme() {
+  const dark = S.theme ? S.theme === 'dark' : sys.matches;
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  $('#theme').textContent = dark ? 'Light' : 'Dark';
+}
+sys.onchange = theme;
+$('#theme').onclick = () => { S.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; save(); theme(); };
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input, textarea') || $('#zoom').open) return;
+  if (e.key === '/') { e.preventDefault(); side(true); $('#q').focus(); $('#q').select(); }
+  else if (e.key === 'b') $('#toggle').click();
+  else if (e.key === 'ArrowRight') $('#foot .next')?.click();
+  else if (e.key === 'ArrowLeft') $('#foot .prev')?.click();
+});
+$('#page').addEventListener('click', e => {
+  if (e.target.tagName !== 'IMG' || e.target.closest('a')) return;
+  const i = $('#zoom img'); i.src = e.target.src; i.alt = e.target.alt; i.style.setProperty('--nw', e.target.naturalWidth + 'px'); $('#zoom').showModal();
+});
+$('#zoom').onclick = () => $('#zoom').close();
+
+theme(); size(0); side(innerWidth > 900 && S.side);
+// Opening the file with no address picks up where you stopped; a reload keeps its place too.
+if (S.last && sections[S.last.id] && (!location.hash || cur === null && sections[route()]?.page === sections[S.last.id].page)) {
+  const l = S.last; history.replaceState(null, '', '#' + l.id); show(l.id);
+  scrollTo(0, heading(l.id).offsetTop + l.dy);
+} else show(route());
+
+</script>
+</body>
+</html>

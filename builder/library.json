@@ -1,0 +1,12 @@
+[
+  {"title": "Books and documentation", "items": [
+    {"folder": "ml-engineering", "title": "Machine Learning Engineering", "by": "Stas Bekman",
+     "about": "Training and serving large models in practice: GPUs, storage, networking, Slurm, training, inference and debugging."},
+    {"folder": "x-algorithm", "title": "X's For You algorithm", "by": "xAI",
+     "about": "How X's feed finds and ranks posts, from the documentation in its open source code. ASCII diagrams redrawn."}
+  ]},
+  {"title": "Research papers and company write-ups", "items": [
+    {"folder": "creator-recsys", "title": "Recommending for creators", "by": "Kuaishou and LinkedIn",
+     "about": "Three systems that rank for the person who posted as well as the person scrolling. Figures redrawn."}
+  ]}
+]

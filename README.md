@@ -1,25 +1,22 @@
-# Machine Learning Engineering, as a web reader
+# ML reading
 
-A browser edition of Stas Bekman's [Machine Learning Engineering Open Book](https://github.com/stas00/ml-engineering).
+Machine learning books, documentation and papers, set as web pages that are easier to read.
 
-**Read it: https://zyros-dev.github.io/ml-engineering-reader/**
+**Read them: https://zyros-dev.github.io/ml-reading/**
 
-- The whole book in a collapsible sidebar, with full-text search
+- An index of everything, showing how far you've got in each
+- A collapsible sidebar and full-text search in every book
 - Reading progress and position saved in your browser
-- Pages of roughly 2,000 to 3,000 words
 - Adjustable page and sidebar widths, text size, and dark mode
 
 It also works offline: download the repository and open `index.html`.
+To rebuild a book or add one, see [builder/README.md](builder/README.md).
 
-To rebuild it from a newer version of the book, see [builder/README.md](builder/README.md).
+## Sources and licences
 
-## Credit and license
+These are unofficial editions, not affiliated with or endorsed by the authors.
 
-The text and images are by Stas Bekman and the book's contributors, licensed under
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). This is an unofficial edition, not affiliated with or
-endorsed by the author.
-
-Changes from the original: converted to HTML, split into different pages, 60 headings added inside long sections (shown in
-lighter type), and the "Book Building" chapter left out. The book's text is otherwise unchanged.
-
-This repository is shared under the same license. See [LICENSE](LICENSE).
+| Folder | Source | Licence | Changes |
+|---|---|---|---|
+| `ml-engineering` | [Machine Learning Engineering Open Book](https://github.com/stas00/ml-engineering) by Stas Bekman and contributors | [CC BY-SA 4.0](ml-engineering/LICENSE) | Converted to HTML and split into different pages; 60 headings added inside long sections, shown in lighter type; the "Book Building" chapter left out |
+| `x-algorithm` | [xai-org/x-algorithm](https://github.com/xai-org/x-algorithm) by xAI | [Apache 2.0](x-algorithm/LICENSE) | Converted to HTML; ASCII diagrams redrawn as SVG |
