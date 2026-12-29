@@ -1,0 +1,88 @@
+{
+  "compute/accelerator/README.md": {
+    "Notes and sources - the `Notes` column of both tables": "Notes and sources for the TFLOPS tables",
+    "Caveat emptor: these numbers come from": "How far to trust these measurements",
+    "**Why MSMF is well below Theory": "Why measured FLOPS fall below theory",
+    "To make things even more confusing, the advertised capacity": "Advertised versus usable memory",
+    "Here are the memory specs for the recent high end accelerators": "Memory specs by accelerator",
+    "What it is worth, measured on B300 SXM6 AC": "What locality is worth on a B300",
+    "Workloads split across the dies": "Splitting workloads across the dies",
+    "The second table preserves vendor-native local resources": "Local caches by vendor",
+    "The third table restores the per-product detail": "Caches by product"
+  },
+  "compute/accelerator/benchmarks/README.md": {
+    "**The K walk.**": "The K walk",
+    "How `--search auto` chooses candidate shapes": "How auto search picks shapes",
+    "**Reproducibility": "Getting a reproducible number",
+    "How much a result moves between runs": "How much results move between runs",
+    "Here is its report on 4 nodes of 8x B200": "Reading the straggler report",
+    "What showed the cause was logging the clocks": "What the clock logs showed"
+  },
+  "compute/accelerator/nvidia/debug.md": {
+    "Now, there are 2 types of errors": "Correctable and uncorrectable errors",
+    "To dive even deeper into the GPU debugging": "When row remapping fails"
+  },
+  "storage/README.md": {
+    "So here is the poor man's benchmark": "A poor man's benchmark: write tests",
+    "Step 3. Measure loading time": "Read tests with flushed caches",
+    "There is one more thing that even a cache-flushed": "Other everyday slowness to time"
+  },
+  "network/README.md": {
+    "To take advantage of this great feature": "When SHARP engages",
+    "**This one still needs validating": "SHARP on NVL72 hardware",
+    "The GPU count is only one of the two conditions": "Which collectives use SHARP",
+    "Here is a benchmark that demonstrates that reducing a single 4GB": "One large payload or many small ones",
+    "Now let's run it on A100": "Measuring with other tools and hardware",
+    "Let's do the arithmetic for a 4GiB": "The arithmetic for a 4GiB all-reduce",
+    "Two warnings come with this": "Two warnings about inter-node speed"
+  },
+  "network/exposed-communication.md": {
+    "Here is how much longer a memory-bound kernel": "CTA policy with memory-bound kernels",
+    "In whole training steps, with 32 layers": "CTA policy in whole training steps"
+  },
+  "network/debug/README.md": {
+    "To know which TCP/IP interfaces your node has": "Finding your network interfaces",
+    "While NCCL tries hard to auto-discover": "Telling NCCL which interfaces to use"
+  },
+  "network/benchmarks/README.md": {
+    "Here are all nine on an 8x B200 node": "All nine collectives on 8x B200",
+    "Against `nccl-tests` built with NCCL 2.30.7": "Agreement with nccl-tests",
+    "On 4 nodes of 8x H200, each with 16 EFA": "Reading the pairwise results",
+    "To tell a slow node's NICs from": "Slow NIC or slow fabric?"
+  },
+  "training/model-parallelism/README.md": {
+    "Here is how to calculate time in seconds": "Calculating compute and comms time",
+    "Values used for IDEFICS-80B training": "Worked example: IDEFICS-80B",
+    "And now you know how long": "How the network speed changes the answer"
+  },
+  "training/performance/README.md": {
+    "The two counters are measured differently": "Why sampled TFU goes wrong",
+    "DCGM and `nvidia-smi` report only the clock": "Capturing TFU with Nsight Systems",
+    "Nsight Systems can't watch a cluster": "Watching TFU across a cluster",
+    "**Forward Activations**": "Memory for forward activations",
+    "**Temporary Memory**": "Temporary and feature-specific memory",
+    "The three benchmarks of [Benchmark setup](#benchmark-setup) ran under each setting": "Huge page settings benchmarked",
+    "Setting `NUMPY_MADVISE_HUGEPAGE=0` before numpy": "numpy's and PyTorch's huge page switches",
+    "A separate win applies when you are launch-bound": "torch.compile speedups on two models",
+    "The cold-start cost is real": "Is the compile time worth it?"
+  },
+  "training/reproducibility/README.md": {
+    "When you rerun the same code again and again": "Fixed and logged random seeds"
+  },
+  "debug/pytorch.md": {
+    "Now that we know what each column stands for": "Reading the memory trace",
+    "Next, we copy one tensor to cpu memory": "Tracing copies and frees",
+    "You can't imagine how often I use this debug utility": "Finding a memory leak with it",
+    "Now before we can use this as a reliable measurement tool": "Checking the reported peak memory",
+    "Let's look at a small sub-snippet of the output of `strace": "Reading strace output",
+    "If your program is for example trying to reach": "Tracing network calls and failures",
+    "Now, since you're might want to strace the program": "Tracing many processes",
+    "The next important thing to understand is that compute nodes": "Choosing the right network interface",
+    "Finally, going back to our pair of": "Launching on both nodes"
+  },
+  "debug/tools.md": {
+    "`git bisect` needs just 2 data points": "Giving bisect a good and a bad commit",
+    "5. Repeat until no more commits left": "Repeating to the culprit",
+    "7. Possible problems and their solutions": "When bisecting gets complicated"
+  }
+}

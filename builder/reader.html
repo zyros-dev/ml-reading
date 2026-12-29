@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Machine Learning Engineering</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,@@ICON@@">
+<style>
+@@CSS@@
+</style>
+</head>
+<body>
+<nav id="side" aria-label="Book contents">
+  <div id="sidehead">
+    <a id="home" href="#contents">Machine Learning Engineering</a>
+    <div id="total"></div>
+    <input id="q" type="search" placeholder="Search the book  ( / )" aria-label="Search the book" autocomplete="off" spellcheck="false">
+  </div>
+  <div id="tree"></div>
+  <div id="hits" hidden></div>
+  <div id="sidegrip" role="separator" aria-orientation="vertical" aria-label="Sidebar width" tabindex="0" title="Drag to set the sidebar width. Double-click to reset."><i></i></div>
+</nav>
+<div id="shade"></div>
+<main>
+  <header id="bar">
+    <button id="toggle" aria-label="Show or hide the sidebar" title="Sidebar ( b )"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3.5" width="16" height="13" rx="2"/><path d="M7.5 3.5v13"/></svg></button>
+    <div id="crumbs"></div>
+    <div id="prefs">
+      <button id="smaller" aria-label="Smaller text" title="Smaller text">A−</button>
+      <button id="larger" aria-label="Larger text" title="Larger text">A+</button>
+      <button id="theme" title="Switch between light and dark"></button>
+    </div>
+  </header>
+  <div id="strip" aria-hidden="true"></div>
+  <div id="sheet">
+    <article id="page" tabindex="-1"></article>
+    <footer id="foot"></footer>
+    <div id="grip" role="separator" aria-orientation="vertical" aria-label="Page width" tabindex="0" title="Drag to set the page width. Double-click to reset."><i></i></div>
+  </div>
+</main>
+<dialog id="zoom"><img alt=""></dialog>
+@@PAGES@@
+<script>
+const BOOK = @@DATA@@;
+@@JS@@
+</script>
+</body>
+</html>
